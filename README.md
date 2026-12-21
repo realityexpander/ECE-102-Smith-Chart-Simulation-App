@@ -1,6 +1,8 @@
 # ECE-102 Interactive Smith Chart & VNA Laboratory
 
-An offline RF laboratory for exploring impedance, reflection, transmission lines and matching. Version 1 · December 20, 2026 · © 2026 Chris Athanas
+An offline RF laboratory for exploring impedance, reflection, transmission lines and matching. 
+
+<img width="878" alt="image" src="https://github.com/user-attachments/assets/abdddd00-d16e-4365-8fba-7d2eee57c31c" />
 
 ## Run locally
 
@@ -92,3 +94,5 @@ Hz,S11_Re,S11_Im
 ## Verification
 
 The browser workflow was checked in Chrome. Numerical checks covered all 17 lab configurations and 24 circuit presets, both L-match solutions, SOL at both reference planes, simulated adapter errors, cable transformations, filter matrices, JSON restoration, and CSV and Touchstone round trips. The 10 m fault example produced a peak near 10.022 m at a nominal resolution of 0.168 m. A 75 + j25 Ω load matched to 50 + j0 Ω at 100 MHz in Lab 12.
+
+© 2026 Chris Athanas
