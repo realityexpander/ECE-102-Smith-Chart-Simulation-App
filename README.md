@@ -33,6 +33,9 @@ The lab opens on a live, uncalibrated series RLC circuit. Use **Lab guide** to s
 
 These results use lossless 50 Ω coax with velocity factor 0.66. A quarter wavelength rotates the reflection coefficient by 180°. A half wavelength completes one lap. To match this 100 Ω load with a quarter-wave section, set its impedance to approximately 70.71 Ω at the design frequency.
 
+<img width="666" alt="image" src="https://github.com/user-attachments/assets/5804b08b-0f48-46d4-a6ae-b3b9f4e1a742" />
+
+
 ## Instrument controls
 
 | Control | How to use it |
