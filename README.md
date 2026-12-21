@@ -4,9 +4,11 @@ An offline RF laboratory for exploring impedance, reflection, transmission lines
 
 <img width="878" alt="image" src="https://github.com/user-attachments/assets/abdddd00-d16e-4365-8fba-7d2eee57c31c" />
 
+Link to live app: 
+
 ## Run locally
 
-Download **index_v1.html** and open it in a modern browser. The HTML contains the simulator, equations, diagrams and all 17 guided experiments. No installation, internet connection, local server or calculator library is required. The README is optional. For GitHub Pages, copy the HTML to the publishing directory as **index.html**.
+Download **index.html** and open it in a modern browser. The HTML contains the simulator, equations, diagrams and all 17 guided experiments. No installation, internet connection, local server or calculator library is required. The README is optional. For GitHub Pages, copy the HTML to the publishing directory as **index.html**.
 
 The lab opens on a live, uncalibrated series RLC circuit. Use **Lab guide** to start with a simpler load. Numbers beside sliders are editable. Press Enter or move focus away to commit a typed value. The sun or moon switches themes. Display preferences are saved where browser storage is available. Save a JSON setup to preserve an experiment between sessions.
 
