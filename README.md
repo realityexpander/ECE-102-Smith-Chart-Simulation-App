@@ -6,7 +6,7 @@ An offline RF laboratory for exploring impedance, reflection, transmission lines
 
 Link to live app: https://realityexpander.github.io/ECE-102-Smith-Chart-Simulation-App/
 
-Link to Student How-to guide: https://realityexpander.github.io/ECE-102-Smith-Chart-Simulation-App/ECE-102-Student-Guide_v2.pdf
+Link to Student How-to guide: https://realityexpander.github.io/ECE-102-Smith-Chart-Simulation-App/ECE-102-Student-Guide.pdf
 
 Link to conversation: https://chatgpt.com/share/6b29536a-6860-83e9-b74c-081cf74398a0
 
