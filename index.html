@@ -126,6 +126,22 @@ dialog .pad{padding:20px}dialog p{color:var(--sub);line-height:1.55}
 @media(max-width:980px){.bench{grid-template-columns: minmax(250px,1fr) 1.75fr}#right{grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr}.sweep{flex-wrap:wrap}.sweep h2,.sweep .sep{display:none}.sweep .pair{flex:1 0 28%}.lower{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.sweep .seg{flex:auto}.sweep button{flex:1}.head{flex-wrap:wrap}}
 @media(max-width:720px){.wrap{width:94%}header .wrap{gap:6px;min-height:60px}header button span,header .tag,header .sep{display:none}header button{padding:7px}h1{font-size:18px}.logo{width:29px}.bench,#right{display:flex;flex-direction:column}#left{min-height:0;order:3}#right{gap:10px}#plot{min-height:clamp(330px,94vw,540px)}.sweep .pair{flex-basis:44%}.sweep{gap:8px;margin-bottom:10px}.sweep label{font-size:12px}.sweep .field{padding:0 5px}.sweep .field input[type=number]{font-size:12px}.sweep select{padding:5px}.sweep .seg{flex:auto}.metrics{grid-template-columns:1fr 1fr 1fr}.metrics b{font-size:14px}main{padding:10px 0}.pad,.head{padding:12px}.head h2{font-size:15px}.tabs{justify-content:space-around}.legend{font-size:11px;padding:10px}.formgrid{grid-template-columns:1fr}.big{font-size:23px}footer{flex-wrap:wrap}.seg button{padding:4px 7px}}
 @media(max-width:390px){.metrics{grid-template-columns:1fr 1fr}.sweep .pair{flex-basis:46%}.logo{display:none}.head h2 .icon{display:none}}
+/* One shared numeric editor, mounted outside scrollable instrument panels. */
+.field:focus-within,.field:has([aria-expanded=true]){border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 16%,transparent)}
+.field input[type=number]:focus{outline:none}
+#tuner{position:fixed;z-index:30;width:min(355px,calc(100vw - 16px));padding:12px;background:var(--panel);border:1px solid var(--major);border-radius:12px;box-shadow:0 12px 35px #0006,0 2px 5px #0003;overflow:auto;overscroll-behavior:contain}
+#tuner .between{gap:6px}
+#tunerName{font-weight:600;font-size:13px}
+#tunerValue{color:var(--blue);text-align:right;font:600 14px var(--mono);margin-left:auto}
+#tunerClose{padding:3px;min-height:26px}
+.bumpers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:9px 0 5px}
+.bumpers button{padding:0 1px;min-height:37px;font:600 14px var(--mono);touch-action:manipulation}
+.bumpers button:nth-child(-n+5){color:var(--blue)}
+.bumpers button:active{background:var(--blue);color:var(--well)}
+#tunerSlider{height:28px;margin:0;touch-action:none}
+#tuner .mono{font-size:11px}
+#tunerFine{padding:3px 8px;font-size:11px;min-height:25px}
+#tunerFine[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -166,11 +182,17 @@ dialog .pad{padding:20px}dialog p{color:var(--sub);line-height:1.55}
 <section class="panel"><div class="head"><h2 data-i="wave">Waves along the line</h2><div class="row flow"><select id="waveType" aria-label="Wave type"><option>Voltage</option><option>Current</option><option>Standing envelopes</option><option>Fault pulse</option></select><select id="speed" aria-label="Animation speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select><button class="iconbtn" id="play" title="Play or pause"></button><button class="iconbtn" data-i="step" title="Advance 15 degrees" onclick="animateStep(15)"></button><button class="iconbtn" data-i="reset" title="Reset phase" onclick="animateStep(0)"></button></div></div><canvas id="wave"></canvas><div class="legend" id="waveLegend"></div></section>
 <section class="panel"><div class="head"><h2 data-i="math">Live equations</h2><button class="compact" onclick="theory()">Theory guide</button></div><div class="pad" id="equations"></div></section>
 </div>
-<footer class="between"><span>© 2026 Chris Athanas · ECE-102 · Virtual VNA</span><span class="mono">V1-22.23.16-12.20.2026</span><a href="#" onclick="sourceFile();return false">Download source</a></footer>
+<footer class="between"><span>© 2026 Chris Athanas · ECE-102 · Virtual VNA</span><span class="mono">V2-05.00.22-12.21.2026</span><span>Link to <a href="https://github.com/realityexpander/ECE-102-Smith-Chart-Simulation-App" target="_blank" rel="noopener noreferrer">Source</a></span></footer>
 </main>
 <dialog id="modal"><div class="head"><h2 id="title"></h2><button class="iconbtn plain" data-i="close" onclick="$('modal').close()" title="Close"></button></div><div class="pad" id="body"></div></dialog>
 <input type="file" id="file" hidden accept=".json,.s1p,.s2p,.csv">
 <div id="toast" hidden role="status"></div>
+<div id="tuner" hidden role="group" aria-labelledby="tunerName">
+ <div class="between"><span id="tunerName"></span><output id="tunerValue"></output><button id="tunerClose" class="plain" aria-label="Close number controls">✕</button></div>
+ <div id="bumpers" class="bumpers"></div>
+ <input id="tunerSlider" type="range" min="0" max="100000" step="1" aria-label="Value across allowed range">
+ <div class="between"><small class="mono" id="tunerMin"></small><button id="tunerFine" aria-pressed="false" title="Toggle smaller steps for fractional values">Fine steps</button><small class="mono" id="tunerMax"></small></div>
+</div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), html=(id,v)=>$(id).innerHTML=v,
@@ -319,7 +341,7 @@ function isTwo(){return ['lp','hp','matched'].includes(S.kind)}
 
 // Instrument controls
 const opts=(map,value)=>Object.entries(map).map(([k,v])=>'<option value="'+k+'" '+(k==value?'selected':'')+'>'+(Array.isArray(v)?v[0]:v)+'</option>').join(''),
-field=(label,v,u,change)=>'<div class="field"><input aria-label="'+label+'" type="number" step="any" value="'+nice(v,8)+'" onchange="'+change+'"><small>'+u+'</small></div>',
+field=(label,v,u,change,key)=>'<div class="field"><input aria-label="'+label+'" type="number" step="any" data-key="'+key+'" aria-controls="tuner" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown" value="'+nice(v,12)+'" onchange="'+change+'"><small>'+u+'</small></div>',
 check=(text,k,fn='refresh()')=>'<label class="check"><input type="checkbox" '+(S[k]?'checked':'')+' onchange="S.'+k+'=this.checked;'+fn+'">'+text+'</label>',
 seg=(labels,active,fn)=>labels.map((l,i)=>'<button class="'+(i===active?'active':'')+'" onclick="'+fn+'('+i+')">'+l+'</button>').join(''),
 mapping=arr=>Object.fromEntries(arr.map(a=>[a,a]));
@@ -334,7 +356,7 @@ function getValue(k){return spec[k]?S[k]:S.parts[+k.slice(1)][k[0]==='z'?'z':'v'
 function control(k){
  let a=spec[k]||partSpec(k),[label,u]=a,v=getValue(k),t=clamp(rangePos(v,a),0,1);
  if(k==='length'&&S.kind==='fault')label='Distance to fault';
- return '<div class="control" id="ctl'+k+'"><div class="between"><label for="s'+k+'">'+label+'</label>'+field(label,v,u,"adjust('"+k+"',this,false)")+'</div><input id="s'+k+'" type="range" min="0" max="10000" value="'+Math.round(10000*t)+'" style="--pos:'+t*100+'%" oninput="adjust(\''+k+'\',this,true)"></div>'
+ return '<div class="control" id="ctl'+k+'"><div class="between"><label for="s'+k+'">'+label+'</label>'+field(label,v,u,"adjust('"+k+"',this,false)",k)+'</div><input id="s'+k+'" type="range" min="0" max="10000" value="'+Math.round(10000*t)+'" style="--pos:'+t*100+'%" oninput="adjust(\''+k+'\',this,true)"></div>'
 }
 function adjust(k,el,slider){
  let a=spec[k]||partSpec(k),v=slider?nice(rangeVal(+el.value/10000,a),4):+el.value;
@@ -346,18 +368,21 @@ function adjust(k,el,slider){
  if(k==='R'&&['r25','r100'].includes(S.kind)){S.kind='r';if($('dut'))$('dut').value='r'}
  if(spec[k])S[k]=v;else S.parts[+k.slice(1)][k[0]==='z'?'z':'v']=Math.max(.000001,v);
  let t=rangePos(v,a),r=$('s'+k);r.style.setProperty('--pos',t*100+'%');if(!slider)r.value=t*100;
- $('ctl'+k).querySelector('input').value=nice(v,8);if(standard&&k!=='noise')standard='';refresh()
+ $('ctl'+k).querySelector('input').value=nice(v,12);if(standard&&k!=='noise')standard='';refresh()
 }
 function setSweep(k,v){
- if(k==='start')v=clamp(v,.1,S.stop-.001);
- if(k==='stop')v=clamp(v,S.start+.001,6000);
+ if(k==='start')v=clamp(v,.1,nice(S.stop-.001,14));
+ if(k==='stop')v=clamp(v,nice(S.start+.001,14),6000);
  if(k==='z')v=clamp(v,10,300);
  if(v!==S[k]){if(k==='z')refs=[];S[k]=v;invalidate();S.markers=S.markers.map(f=>clamp(f,S.start,S.stop));toast('Sweep changed. Calibration cleared.')}
- render()
+ if(['start','stop','z'].includes(k)){
+  $('sweep').querySelector('input[data-key="'+k+'"]').value=nice(S[k],12);
+  refresh()
+ }else render()
 }
 function sweep(){
- html('sweep','<h2>'+icon('sweep')+'Sweep</h2><i class="sep"></i>'+[['start','Start','MHz'],['stop','Stop','MHz']].map(([k,l,u])=>'<div class="pair"><label>'+l+'</label>'+field(l,S[k],u,"setSweep('"+k+"',+this.value)")+'</div>').join('')+
- '<div class="pair"><label>Points</label><select aria-label="Sweep points" onchange="setSweep(\'n\',+this.value)">'+opts(mapping([101,201,401,801,1601]),S.n)+'</select></div><div class="pair"><label>Ref. Z₀</label>'+field('Reference impedance',S.z,'Ω',"setSweep('z',+this.value)")+'</div><div class="seg">'+seg(['Linear','Log'],+S.log,'setLog')+'</div>')
+ html('sweep','<h2>'+icon('sweep')+'Sweep</h2><i class="sep"></i>'+[['start','Start','MHz'],['stop','Stop','MHz']].map(([k,l,u])=>'<div class="pair"><label>'+l+'</label>'+field(l,S[k],u,"setSweep('"+k+"',+this.value)",k)+'</div>').join('')+
+ '<div class="pair"><label>Points</label><select aria-label="Sweep points" onchange="setSweep(\'n\',+this.value)">'+opts(mapping([101,201,401,801,1601]),S.n)+'</select></div><div class="pair"><label>Ref. Z₀</label>'+field('Reference impedance',S.z,'Ω',"setSweep('z',+this.value)",'z' )+'</div><div class="seg">'+seg(['Linear','Log'],+S.log,'setLog')+'</div>')
 }
 function setLog(v){setSweep('log',!!v)}
 function switchTab(i){if(i!==0)edit=false;tab=i;controls();refresh(false)}
@@ -424,7 +449,9 @@ function ladder(){
 }
 function markers(){
  html('markers','<select aria-label="Active marker" onchange="S.active=+this.value;refresh(false)">'+S.markers.map((f,i)=>'<option value="'+i+'" '+(i===S.active?'selected':'')+'>M'+(i+1)+'</option>').join('')+'</select>');
- html('freq','<span class="label">Frequency</span>'+field('Frequency',F(),'MHz','setF(+this.value)'))
+ let current=$('freq').querySelector('input');
+ if(current?.dataset?.key==='freq'){current.value=nice(F(),12);return}
+ html('freq','<span class="label">Frequency</span>'+field('Frequency',F(),'MHz','setF(+this.value)','freq'))
 }
 function setF(f){S.markers[S.active]=clamp(f,S.start,S.stop);refresh(false)}
 $('freqSlider').oninput=e=>setF(indexF(e.target.value/10000));
@@ -720,7 +747,6 @@ function saveRef(){if(refs.length>=3)return toast('Remove a held trace with × f
 function download(name,content,mime='text/plain'){
  let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
-function sourceFile(){let a=document.createElement('a');a.href=location.href.split('#')[0];a.download='index_v1.html';a.click()}
 function png(id){$(id).toBlob(blob=>download('SmithLab-'+id+'.png',blob))}
 function files(){
  modal('Files & traces','<div class="stack"><div class="formgrid"><button onclick="$(\'file\').click()">'+icon('folder')+' Import file</button><button onclick="download(\'smith-lab.json\',JSON.stringify({version:1,S,sol:!!cal.ready,through:!!cal.through},null,2))">Save setup · JSON</button></div><small>Load a saved setup or overlay a NanoVNA Touchstone 1.x or CSV trace. CSV columns are frequency in Hz, S₁₁ real, S₁₁ imaginary and optional S₂₁ real and imaginary. Imported traces retain their recorded frequencies.</small><div id="fileMsg" class="gold"></div><hr><div class="sup">Export current sweep</div><div class="formgrid"><button onclick="exportTrace(0)">CSV</button><button onclick="exportTrace(1)">S₁₁ · .s1p</button><button '+(isTwo()&&!standard?'':'disabled')+' onclick="exportTrace(2)">Ideal two-port · .s2p</button><button onclick="png(\'smith\')">Smith chart · PNG</button><button onclick="png(\'graph\')">Response · PNG</button><button onclick="refs=[];refresh(false);closeModal()">Clear overlays</button></div><small>CSV and S1P use the displayed calibration state. S2P uses the physical model at the selected plane for all four parameters. Choose an RC filter or matched termination to enable it.</small></div>')
@@ -854,6 +880,109 @@ function refresh(recalc=true){
  let a=measure(F());markers();readouts(a);schematic();calibration();legend();drawSmith();drawGraph();drawWaves();
  try{localStorage.setItem('smithDisplay',JSON.stringify({normalized:S.normalized,scale:S.scale,ring:S.ring,gridGuide:S.gridGuide}))}catch{}
 }
+// Numeric popup. The normal field handlers still own simulation state and calibration.
+const tuner=$('tuner'),tuneSlide=$('tunerSlider'),bumpers=$('bumpers');
+let tuned=null,fine=false;
+function limits(k){
+ switch(k){
+  case 'start':return ['Sweep start','MHz',.1,nice(S.stop-.001,14)];
+  case 'stop':return ['Sweep stop','MHz',nice(S.start+.001,14),6000];
+  case 'z':return ['Reference Z₀','Ω',10,300];
+  case 'freq':return ['M'+(S.active+1)+' frequency','MHz',S.start,S.stop];
+ }
+ const a=[...(spec[k]||partSpec(k))];
+ if(k==='length'&&S.kind==='fault')a[0]='Distance to fault';
+ if(k==='R'&&S.kind==='hp')a[2]=.001;
+ if(k.startsWith('v')&&k!=='vf')a[2]=Math.max(a[2],.000001);
+ return a
+}
+function tuneNumber(k){return k==='freq'?F():['start','stop','z'].includes(k)?S[k]:getValue(k)}
+function dismissTuner(focus=false){
+ let input=tuned;if(!input)return;
+ tuned=null;tuner.hidden=true;input.setAttribute('aria-expanded','false');
+ if(focus&&input.isConnected)input.focus({preventScroll:true})
+}
+function positionTuner(){
+ if(!tuned)return;
+ if(!tuned.isConnected||!tuned.getClientRects().length){dismissTuner();return}
+ let anchor=tuned.closest('.field').getBoundingClientRect(),vv=window.visualViewport,
+ top=vv?.offsetTop||0,left=vv?.offsetLeft||0,width=vv?.width||innerWidth,height=vv?.height||innerHeight;
+ if(anchor.bottom<=top||anchor.top>=top+height){dismissTuner();return}
+ tuner.style.maxHeight=Math.max(100,height-16)+'px';
+ tuner.style.width=Math.min(355,width-16)+'px';
+ let w=tuner.offsetWidth,h=tuner.offsetHeight,below=anchor.bottom+7,above=anchor.top-h-7;
+ let y=below+h<=top+height-8?below:above>=top+8?above:clamp(below,top+8,top+height-h-8);
+ tuner.style.left=clamp(anchor.left,left+8,left+width-w-8)+'px';
+ tuner.style.top=y+'px'
+}
+function buildSteps(){
+ let values=fine?[1,.1,.01,.001,.0001]:[10000,1000,100,10,1];
+ bumpers.innerHTML=[1,-1].map(sign=>values.map(v=>{
+  let txt=v>=1000?v/1000+'k':String(v).replace(/^0\./,'.');
+  return '<button type="button" data-delta="'+sign*v+'" aria-label="'+(sign>0?'Add ':'Subtract ')+v+'">'+(sign>0?'+':'−')+txt+'</button>'
+ }).join('')).join('');
+ $('tunerFine').setAttribute('aria-pressed',String(fine))
+}
+function syncTuner(){
+ if(!tuned)return;
+ let k=tuned.dataset.key,a=limits(k),[label,unit,lo,hi]=a;
+ let v=Number.isFinite(tuned.valueAsNumber)?tuned.valueAsNumber:tuneNumber(k);
+ let unitText=unit?' '+unit:'',display=x=>nice(x,12)+unitText;
+ $('tunerName').textContent=label;$('tunerValue').textContent=display(v);
+ $('tunerMin').textContent=display(lo);$('tunerMax').textContent=display(hi);
+ let t=k==='freq'?posF(clamp(v,lo,hi)):rangePos(clamp(v,lo,hi),a);
+ tuneSlide.value=Math.round(100000*clamp(t,0,1));tuneSlide.style.setProperty('--pos',tuneSlide.value/1000+'%');
+ tuneSlide.setAttribute('aria-valuetext',display(v));
+ for(let button of bumpers.children){
+  let step=+button.dataset.delta,target=clamp(nice(v+step,14),lo,hi);
+  button.disabled=step>0?v>=hi:v<=lo;
+  button.title=display(target)
+ }
+ positionTuner()
+}
+function showTuner(input){
+ if(tuned===input){syncTuner();return}
+ dismissTuner();tuned=input;fine=false;
+ (input.closest('dialog')||document.body).append(tuner);
+ tuner.hidden=false;input.setAttribute('aria-expanded','true');buildSteps();syncTuner()
+}
+function tuneTo(x){
+ if(!tuned)return;
+ let k=tuned.dataset.key,[,,lo,hi]=limits(k),value=clamp(nice(x,14),lo,hi);
+ tuned.value=value;
+ if(value!==tuneNumber(k))tuned.dispatchEvent(new Event('change',{bubbles:true}));
+ syncTuner()
+}
+bumpers.onclick=e=>{
+ let btn=e.target.closest('button');if(!btn||!tuned)return;
+ let v=tuned.valueAsNumber;
+ tuneTo((Number.isFinite(v)?v:tuneNumber(tuned.dataset.key))+(+btn.dataset.delta))
+};
+tuneSlide.oninput=()=>{
+ if(!tuned)return;
+ let k=tuned.dataset.key,a=limits(k),t=+tuneSlide.value/100000;
+ let v=k==='freq'?indexF(t):rangeVal(t,a);
+ tuneTo(t===0?a[2]:t===1?a[3]:nice(v,7))
+};
+$('tunerFine').onclick=()=>{fine=!fine;buildSteps();syncTuner()};
+$('tunerClose').onclick=()=>dismissTuner(true);
+document.addEventListener('click',e=>{if(e.target.matches('input[type=number][data-key]'))showTuner(e.target)});
+document.addEventListener('input',e=>{if(e.target===tuned)syncTuner()});
+document.addEventListener('pointerdown',e=>{if(tuned&&e.target!==tuned&&!tuner.contains(e.target))dismissTuner()},true);
+document.addEventListener('focusin',e=>{if(tuned&&e.target!==tuned&&!tuner.contains(e.target))dismissTuner()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&tuned){e.preventDefault();e.stopImmediatePropagation();dismissTuner(true);return}
+ if(e.target.matches('input[type=number][data-key]')){
+  if(e.key==='ArrowDown'&&e.altKey){e.preventDefault();showTuner(e.target);tuneSlide.focus()}
+  if(e.key==='Enter'){e.preventDefault();e.target.blur();dismissTuner()}
+ }
+},true);
+document.addEventListener('scroll',positionTuner,true);
+window.addEventListener('resize',positionTuner);
+window.visualViewport?.addEventListener('resize',positionTuner);
+window.visualViewport?.addEventListener('scroll',positionTuner);
+$('modal').onclose=()=>dismissTuner();
+
 function render(){
  sweep();controls();html('quantity',opts(quantities,S.graph));waveLabels();refresh()
 }
