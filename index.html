@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smith Chart Lab · ECE-102</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0a1018;--panel:#111b28;--well:#0b1420;--ctrl:#1a2839;--edge:#29394c;--line:#233346;--ink:#f2f6ff;--sub:#a9bbd0;--faint:#91a7c0;--blue:#56bcff;--yellow:#ffda55;--grid:#385572;--major:#537799;--track:#32475e;--radius:13px;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+body.light{color-scheme:light;--bg:#eef3f9;--panel:white;--well:#f6faff;--ctrl:#eaf1fa;--edge:#c2cfe0;--line:#dbe3ee;--ink:#0a182d;--sub:#3a506e;--faint:#4a6281;--blue:#0058bb;--yellow:#965500;--grid:#c3d3e6;--major:#8ba9c7;--track:#c9d6e6}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,input[type=number],input[type=text]{border-radius:7px;border:1px solid var(--edge);background:var(--ctrl);padding:8px 11px;min-height:34px}
+button,select,summary,[type=range],[type=checkbox]{cursor:pointer}
+button{font-size:13px;font-weight:550;display:inline-flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;transition:background .12s,border-color .12s}
+button:hover,select:hover{border-color:var(--blue);background:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{display:block} .icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.iconbtn{padding:7px;min-width:34px}
+.plain{background:transparent;border-color:transparent;color:var(--sub)}
+.primary{background:#ffda55;border-color:#ffda55;color:#101720;font-weight:700}
+.primary:hover{background:#ffe892;border-color:#ffe892}
+.wrap{width:min(1580px,96%);margin:auto}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+header .wrap,.row,.between,.head,h2,.pair,.legend{display:flex;align-items:center;gap:10px}
+header .wrap{min-height:68px;gap:13px}
+h1{font-size:21px;letter-spacing:-.65px;margin:0} .logo{width:36px;height:36px;color:var(--yellow)}
+.tag,.sup,.state{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tag,.state{border:1px solid var(--edge);padding:5px 8px;border-radius:5px;color:var(--sub)}
+.state{letter-spacing:.03em;font-size:10px;color:var(--yellow);background:color-mix(in srgb,var(--yellow) 7%,transparent);border-color:color-mix(in srgb,var(--yellow) 23%,transparent)}
+.state.done{color:var(--blue);border-color:var(--blue);background:none}
+.spacer{flex:1}.between,.head{justify-content:space-between}.flow{flex-wrap:wrap}
+main{padding:18px 0}
+.panel,dialog{background:var(--panel);border:1px solid var(--edge);border-radius:var(--radius);min-width:0}
+.panel{overflow:hidden}
+.sweep{display:flex;gap:16px;align-items:center;padding:13px 18px;margin-bottom:16px}
+.sweep .pair{flex:1;gap:8px}.sweep label{white-space:nowrap;font-size:13px;color:var(--sub)}
+.pair span{color:var(--sub)}
+.field{display:flex;align-items:center;gap:5px;background:var(--well);border:1px solid var(--edge);border-radius:6px;padding:0 9px;min-width:0;flex:1}
+.field input[type=number]{padding:0;background:none;min-height:32px;width:100%;font:14px var(--mono);border:0}
+.field small{font:12px var(--mono);color:var(--faint)}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
+.sweep select{flex:1;padding:6px 8px;font:13px var(--mono)}
+.sep{width:1px;height:24px;background:var(--edge)}
+h2{font-size:16px;letter-spacing:-.25px;line-height:1.2;margin:0;gap:9px}
+h2 .icon{color:var(--blue);width:19px;height:19px}
+.bench{display:grid;grid-template-columns:minmax(274px,1fr) minmax(420px,1.85fr) minmax(294px,1.04fr);gap:16px}
+.head{min-height:58px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.pad{padding:16px 18px}.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.tabs{display:flex;gap:18px;padding:0 17px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;background:none;padding:18px 0 15px;color:var(--sub);font-size:14px;border-bottom:2px solid transparent}
+.tabs .active{border-bottom-color:var(--blue);color:var(--blue)}
+.seg{display:inline-flex;gap:2px;background:var(--well);border-radius:7px;padding:3px;border:1px solid var(--edge)}
+.seg button{border:0;background:transparent;border-radius:4px;color:var(--sub);min-height:26px;padding:4px 10px;font-size:12px}
+.seg .active,.seg button:hover{background:var(--edge);color:var(--ink)}
+.seg .active{color:var(--blue)}
+.full{width:100%}
+select{font-size:13px}
+.sup{color:var(--faint);display:block;margin-bottom:8px}
+#schematic{margin:12px 0 17px;border-radius:8px;background:radial-gradient(var(--line) .85px,transparent 1px) 0 0/12px 12px,var(--well);border:1px solid var(--line)}
+#schematic svg{width:100%;height:108px}
+.control{margin:0 0 10px}
+.control label,.label{font-size:13px;color:var(--sub)}
+.control .field{flex:0 0 114px;padding:0 7px}.control .field input[type=number]{text-align:right;color:var(--blue);font-size:13px;min-height:26px}
+input[type=range]{display:block;appearance:none;width:100%;margin:4px 0 0;height:17px;background:transparent;--pos:50%;--fill:var(--blue)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--fill) var(--pos),var(--track) var(--pos))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--fill) var(--pos),var(--track) var(--pos))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--fill);margin-top:-4.5px;box-shadow:0 0 0 2px var(--panel)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--fill)}
+input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin:0;vertical-align:middle}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.muted,small,.note{color:var(--sub);font-size:12px}.note{line-height:1.55;margin:9px 0}
+.mono,output{font:13px var(--mono)}.blue{color:var(--blue)}.gold{color:var(--yellow)}
+.compact{padding:4px 9px;min-height:28px;font-size:12px}
+#left{min-height:588px}#left:has(#matchInfo){max-height:max(670px,80vh);overflow:auto;scrollbar-width:thin}
+#ladder{overflow:auto;margin:10px 0;background:var(--well);border-radius:7px}
+#left:has(#matchInfo) .tabs{position:sticky;top:0;background:var(--panel);z-index:1}.chartpanel{display:flex;flex-direction:column}
+#plot{flex:1;position:relative;min-height:444px;background:var(--well);overflow:hidden}
+canvas{display:block;width:100%;touch-action:none}
+#smith{position:absolute;inset:0;height:100%;cursor:crosshair}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:4px}
+.zoom button{min-width:28px;min-height:28px;padding:4px;background:var(--panel)}
+#tip{position:absolute;background:var(--panel);box-shadow:0 5px 30px #0004;border:1px solid var(--edge);border-radius:6px;padding:9px;pointer-events:none;white-space:pre;line-height:1.55;font-size:11px}
+.legend{padding:12px 15px;font-size:12px;color:var(--sub);flex-wrap:wrap;gap:13px;border-top:1px solid var(--line)}
+.legend label,.legend span,.check{display:flex;align-items:center;gap:6px}
+.swatch{width:21px;border-top:3px solid var(--blue);display:inline-block;border-radius:2px}
+.swatch.dash{border-top:2px dashed var(--sub)}
+.marker{background:#ffda55;color:#121922;font:bold 12px var(--mono);padding:4px 6px;border-radius:4px}
+#markers select{font:bold 12px var(--mono);padding:5px 6px;background:#ffda55;color:#0b121d;border:0;min-height:26px}
+#measure{flex:1}
+#freq .field{max-width:145px}#freq input{color:var(--yellow);text-align:right}
+#freqSlider{--fill:var(--yellow);margin-top:7px}
+.big{font:600 clamp(20px,1.68vw,29px) var(--mono);letter-spacing:-1px;margin:5px 0;color:var(--ink);overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
+.metrics b{display:block;font:600 16px var(--mono);letter-spacing:-.45px;margin-top:4px}
+.metrics small{font-size:12px}
+#readout{margin-top:15px}
+#cal{padding:16px 17px}
+.steps{display:flex;gap:8px;margin:13px 0 10px}
+.steps button{flex:1;display:flex;flex-direction:column;padding:8px 4px 6px;font:600 11px var(--mono);letter-spacing:.04em;gap:4px;color:var(--sub);background:var(--well)}
+.steps .sel{color:var(--yellow);border-color:var(--yellow)}
+.steps .ok{color:var(--blue)}
+.steps svg{width:42px;height:28px}
+#response,.lower{margin-top:16px}
+#graph{height:224px;cursor:crosshair}#wave{height:220px;touch-action:auto}
+.lower{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+details{padding:11px 0;border-top:1px solid var(--line)}summary{font-weight:550;font-size:13px;color:var(--sub)}
+footer{padding:24px 0;color:var(--sub);font-size:12px}a{color:var(--blue)}
+dialog{padding:0;color:var(--ink);width:min(560px,94vw);max-height:88vh;box-shadow:0 30px 90px #0006}
+dialog::backdrop{background:#030913a8;backdrop-filter:blur(4px)}
+dialog .head{position:sticky;top:0;background:var(--panel);z-index:2}
+dialog .pad{padding:20px}dialog p{color:var(--sub);line-height:1.55}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;background:var(--ink);color:var(--bg);border-radius:8px;z-index:10;font-weight:600;text-align:center}
+#lesson{margin-bottom:16px;border-left:4px solid var(--blue)}
+#lesson p{margin:6px 0}.labitem{display:flex;width:100%;text-align:left;justify-content:flex-start;white-space:normal;margin-bottom:7px;padding:12px}
+#chart.enlarge{position:fixed;inset:2vh 3vw;z-index:3;box-shadow:0 0 0 100vw #04080ed9;overflow:auto}
+#chart.enlarge #plot{min-height:300px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formgrid select,.formgrid input{width:100%}
+#chartTools .check{font-size:13px}
+[hidden]{display:none!important}
+@media(min-width:1600px){.bench{grid-template-columns:1fr 2fr 1fr}#plot{min-height:580px}}
+@media(max-width:1190px){.wrap{width:97%}.sweep,.bench,.lower{gap:10px}.sweep{padding:12px}.pad,.head,#cal{padding:13px}.bench{grid-template-columns:minmax(253px,1fr) minmax(390px,1.65fr) minmax(262px,1fr)}.sweep .pair{gap:5px}.sweep h2{font-size:14px}.tabs{gap:14px}.tabs button{font-size:13px}.legend{gap:8px}.head{gap:6px}.head .row{gap:4px}}
+@media(max-width:980px){.bench{grid-template-columns: minmax(250px,1fr) 1.75fr}#right{grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr}.sweep{flex-wrap:wrap}.sweep h2,.sweep .sep{display:none}.sweep .pair{flex:1 0 28%}.lower{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.sweep .seg{flex:auto}.sweep button{flex:1}.head{flex-wrap:wrap}}
+@media(max-width:720px){.wrap{width:94%}header .wrap{gap:6px;min-height:60px}header button span,header .tag,header .sep{display:none}header button{padding:7px}h1{font-size:18px}.logo{width:29px}.bench,#right{display:flex;flex-direction:column}#left{min-height:0;order:3}#right{gap:10px}#plot{min-height:clamp(330px,94vw,540px)}.sweep .pair{flex-basis:44%}.sweep{gap:8px;margin-bottom:10px}.sweep label{font-size:12px}.sweep .field{padding:0 5px}.sweep .field input[type=number]{font-size:12px}.sweep select{padding:5px}.sweep .seg{flex:auto}.metrics{grid-template-columns:1fr 1fr 1fr}.metrics b{font-size:14px}main{padding:10px 0}.pad,.head{padding:12px}.head h2{font-size:15px}.tabs{justify-content:space-around}.legend{font-size:11px;padding:10px}.formgrid{grid-template-columns:1fr}.big{font-size:23px}footer{flex-wrap:wrap}.seg button{padding:4px 7px}}
+@media(max-width:390px){.metrics{grid-template-columns:1fr 1fr}.sweep .pair{flex-basis:46%}.logo{display:none}.head h2 .icon{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<svg class="logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="20" cy="20" r="18"/><circle cx="29" cy="20" r="9"/><path d="M2 20H38M20 2A18 18 0 0 0 38 20A18 18 0 0 0 20 38M6 9Q16 20 38 20Q16 20 6 31"/><circle cx="20" cy="20" r="2.5" fill="currentColor"/></svg>
+<h1>Smith Chart Lab</h1><span class="tag">ECE-102</span><div class="spacer"></div>
+<button onclick="guide()" data-i="book" title="Guided experiments"><span>Lab guide</span></button>
+<button onclick="files()" data-i="folder" title="Files and exports"><span>Files</span></button>
+<div class="sep"></div>
+<button class="iconbtn plain" id="theme" title="Switch theme" onclick="theme()"></button>
+<button class="iconbtn plain" title="Reset lab" data-i="reset" onclick="resetLab()"></button>
+</div></header>
+<main class="wrap">
+<div id="lesson" class="panel pad" hidden></div>
+<section class="sweep panel" id="sweep"></section>
+<div class="bench">
+<section class="panel" id="left">
+<div class="tabs" id="tabs"></div><div class="pad" id="controls"></div>
+</section>
+<section class="panel chartpanel" id="chart">
+<div class="head"><h2 data-i="smith">Smith chart</h2><div class="row"><div class="seg" id="modes"></div><button class="iconbtn plain" title="Chart tools and overlays" data-i="tune" onclick="chartTools()"></button><button class="iconbtn plain" title="Expand or restore chart" data-i="expand" onclick="expand()"></button></div></div>
+<div id="plot"><canvas id="smith" aria-label="Reflection coefficient chart. Drag the trace marker to select frequency. Use chart tools to edit the load."></canvas><div class="zoom"><button title="Zoom in" onclick="zoom(1.3)" data-i="plus"></button><button title="Zoom out" onclick="zoom(1/1.3)" data-i="minus"></button><button title="Center chart" onclick="zoom(0)" data-i="center"></button></div><div id="tip" class="mono" hidden></div></div>
+<div class="legend" id="legend"></div>
+</section>
+<div class="stack" id="right">
+<section class="panel" id="measure">
+<div class="head"><h2><span id="markers"></span> Marker</h2><div class="row"><button class="iconbtn plain" data-i="plus" title="Add marker" onclick="addMarker()"></button><button class="iconbtn plain" data-i="more" title="Marker details and controls" onclick="markerInfo()"></button></div></div>
+<div class="pad"><div id="freq" class="between"></div><input id="freqSlider" type="range" min="0" max="10000" aria-label="Marker frequency"><div id="readout"></div></div>
+</section>
+<section id="cal" class="panel"></section>
+</div>
+</div>
+<section class="panel" id="response">
+<div class="head"><h2 data-i="pulse">Frequency response</h2><div class="row flow"><select id="quantity" aria-label="Graph quantity"></select><button class="compact" onclick="best()">Find best match</button><button class="iconbtn plain" data-i="save" title="Save graph PNG" onclick="png('graph')"></button></div></div>
+<canvas id="graph" aria-label="Frequency response. Click or drag to move the active marker"></canvas><div id="graphLegend" class="legend"></div>
+</section>
+<div class="lower">
+<section class="panel"><div class="head"><h2 data-i="wave">Waves along the line</h2><div class="row flow"><select id="waveType" aria-label="Wave type"><option>Voltage</option><option>Current</option><option>Standing envelopes</option><option>Fault pulse</option></select><select id="speed" aria-label="Animation speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select><button class="iconbtn" id="play" title="Play or pause"></button><button class="iconbtn" data-i="step" title="Advance 15 degrees" onclick="animateStep(15)"></button><button class="iconbtn" data-i="reset" title="Reset phase" onclick="animateStep(0)"></button></div></div><canvas id="wave"></canvas><div class="legend" id="waveLegend"></div></section>
+<section class="panel"><div class="head"><h2 data-i="math">Live equations</h2><button class="compact" onclick="theory()">Theory guide</button></div><div class="pad" id="equations"></div></section>
+</div>
+<footer class="between"><span>© 2026 Chris Athanas · ECE-102 · Virtual VNA</span><span class="mono">V1-22.23.16-12.20.2026</span><a href="#" onclick="sourceFile();return false">Download source</a></footer>
+</main>
+<dialog id="modal"><div class="head"><h2 id="title"></h2><button class="iconbtn plain" data-i="close" onclick="$('modal').close()" title="Close"></button></div><div class="pad" id="body"></div></dialog>
+<input type="file" id="file" hidden accept=".json,.s1p,.s2p,.csv">
+<div id="toast" hidden role="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), html=(id,v)=>$(id).innerHTML=v,
+icons={book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',folder:'M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22',sun:'M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M5 19L6.5 17.5M17.5 6.5L19 5',moon:'M20 15A9 9 0 0 1 9 3A9 9 0 1 0 20 15',reset:'M3 5V11H9 M3 11A9 9 0 1 1 5 18',pulse:'M2 12H6L9 4L14 20L17 12H22',wave:'M2 12Q7 0 12 12T22 12M2 17Q7 5 12 17T22 17',smith:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22A10 10 0 0 1 12 2M22 12A10 10 0 0 0 12 22M22 12A5 5 0 1 1 12 12A5 5 0 1 1 22 12',tune:'M3 6H8M12 6H21M3 18H12M16 18H21M8 3V9H12V3ZM12 15V21H16V15Z',expand:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',plus:'M5 12H19M12 5V19',minus:'M5 12H19',center:'M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12M12 2V7M12 17V22M2 12H7M17 12H22',more:'M5 12h.5M12 12h.5M19 12h.5',save:'M12 3V15M7 10L12 15L17 10M4 16V21H20V16',step:'M5 4L16 12L5 20ZM19 4V20',play:'M6 4L19 12L6 20Z',pause:'M8 5V19M16 5V19',math:'M19 5V3H5L13 12L5 21H19V19',close:'M5 5L19 19M5 19L19 5',cal:'M3 19A10 10 0 1 1 21 19ZM12 15L18 9M5 13H7M12 6V8',arrow:'M4 12H20M14 6L20 12L14 18',cable:'M7 4H3V8H7V11H11V1H7ZM11 6H17Q22 6 22 12T17 18H3',check:'M4 12L10 18L20 6',sweep:'M2 18L9 6V18L16 6V18L22 6'};
+const icon=k=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
+document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)));
+let toastTimer;
+function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3500)}
+function modal(title,body){$('title').textContent=title;html('body',body);if(!$('modal').open)$('modal').showModal()}
+function closeModal(){$('modal').close()}
+
+// Complex arithmetic. Frequencies in MHz, L in nH, C in pF, distances in m.
+const PI=Math.PI,TAU=2*PI,c=299.792458,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),
+C=(x,y=0)=>[x,y],add=([a,b],[x,y])=>[a+x,b+y],sub=([a,b],[x,y])=>[a-x,b-y],
+mul=([a,b],[x,y])=>[a*x-b*y,a*y+b*x],scale=([x,y],k)=>[x*k,y*k],
+div=([a,b],[x,y])=>{let q=x*x+y*y;return q<1e-54?[1e26,0]:[(a*x+b*y)/q,(b*x-a*y)/q]},
+abs=([x,y])=>Math.hypot(x,y),arg=z=>Math.atan2(z[1],z[0]),polar=(a,t)=>[a*Math.cos(t),a*Math.sin(t)],
+one=C(1),zero=C(0),open=C(1e22),inv=z=>div(one,z),par=(a,b)=>inv(add(inv(a),inv(b))),
+gamma=(z,r=S.z)=>div(sub(z,C(r)),add(z,C(r))),imp=(g,r=S.z)=>scale(div(add(one,g),sub(one,g)),r),
+db=a=>a<1e-12?-Infinity:20*Math.log10(a),fmt=(v,n=2)=>!Number.isFinite(v)||Math.abs(v)>1e16?(v<0?'−∞':'∞'):(Math.abs(v)>99999||Math.abs(v)>1e-11&&Math.abs(v)<.5*10**-n?v.toExponential(2):(+v.toFixed(n)||0).toFixed(n)),
+nice=(v,n=5)=>Number(v.toPrecision(n)),complex=(z,n=2)=>abs(z)>1e16?'∞':fmt(z[0],n)+(z[1]<-1e-10?' − j':' + j')+fmt(Math.abs(z[1]),n),
+freqText=f=>f>=1000?nice(f/1000,6)+' GHz':f<1?nice(f*1000,6)+' kHz':nice(f,6)+' MHz',
+vswr=a=>a>=1-1e-11?(a>1+1e-8?'—':'∞'):fmt((1+a)/(1-a)),phase=g=>abs(g)<1e-11?'—':fmt(arg(g)*180/PI,1)+'°';
+const circuits={
+rlc:['Series RLC','RLC',32,82,22],r:['Resistor','R',100],l:['Inductor','L',0,100],c:['Capacitor','C',0,0,22],rc:['Series RC','RC',50,0,33],rl:['Series RL','RL',50,68],lc:['Series LC','LC',0,100,25],prc:['Parallel RC','RC',100,0,20],prl:['Parallel RL','RL',100,100],prlc:['Parallel RLC','RLC',120,100,25],rx:['Complex load · R + jX','RX',75,0,0,25],o:['Open circuit',''],s:['Short circuit',''],matched:['Matched termination',''],r25:['25 Ω termination','R',25],r100:['100 Ω termination','R',100],ant:['Dipole model · series RLC','RLC',73,240,10.55],crystal:['Quartz · motional RLC ∥ C₀','RLCP',12,1000000,.02533,0,3],realc:['Capacitor · ESR + ESL','RLC',.7,4,100],reall:['Inductor · (R + L) ∥ C','RLC',2,100,4],lp:['RC low-pass · two-port','RC',47,0,68],hp:['RC high-pass · two-port','RC',100,0,33],custom:['Custom ladder','RX',100,0,0,0],fault:['Cable fault','R',10]};
+const cables={'Ideal coax':[50,.66,0],'RG-58':[50,.66,.155],'RG-59':[75,.66,.11],'RG-174':[50,.66,.28],'RG-213':[50,.66,.066],'RG-316':[50,.695,.27],'LMR-400':[50,.85,.042],'PCB microstrip':[50,.58,.6],'PCB stripline':[50,.49,.7],'Custom line':null};
+const parts={SL:'Series L',SC:'Series C',SR:'Series R',PL:'Shunt L',PC:'Shunt C',PR:'Shunt R',TL:'Line section',OS:'Open stub',SS:'Short stub'};
+const networks={none:'No network',auto:'L match',pi:'Pi network',t:'T network',q:'Quarter-wave transformer',os:'Single open stub',ss:'Single short stub',ds:'Double stub',custom:'Custom ladder'};
+const defaults=()=>({start:10,stop:300,n:401,z:50,log:false,markers:[100],active:0,kind:'rlc',R:32,L:82,C:22,X:25,P:3,cable:'Ideal coax',length:.42,zc:50,vf:.66,loss:0,plane:'port',noise:0,adapterL:0,adapterC:0,delay:0,network:'none',parts:[],q:0,tol:0,mode:'Z',normalized:true,ring:true,scale:true,overlay:false,steps:true,gridGuide:true,graph:'S11',raw:false,td:10});
+let S=defaults(),tab=0,cal={},standard='',refs=[],data=[],view={k:1,x:0,y:0},edit=false,pan=false,lab=-1;
+const F=()=>S.markers[S.active],indexF=t=>S.log?S.start*(S.stop/S.start)**t:S.start+(S.stop-S.start)*t,posF=f=>S.log?Math.log(f/S.start)/Math.log(S.stop/S.start):(f-S.start)/(S.stop-S.start);
+function loadZ(f){
+ let w=TAU*f,R=C(S.R),L=C(0,w*S.L/1000),K=C(0,-1e6/w/S.C);
+ switch(S.kind){
+ case 'o':return open;case 's':return zero;case 'matched':return C(S.z);
+ case 'rx':case 'custom':return C(S.R,S.X);
+ case 'lp':case 'hp':return C(S.z);
+ case 'crystal':return par(add(R,add(L,K)),C(0,-1e6/w/S.P));
+ case 'reall':return par(add(R,L),K);
+ default:let p=S.kind.startsWith('p');return [...circuits[S.kind][1]].reduce((z,k)=>(p?par:add)(z,{R,L,C:K}[k]),p?open:zero)
+ }
+}
+// Physical ABCD matrices, ordered from generator toward load.
+const I=[one,zero,zero,one],series=z=>[one,z,zero,one],shunt=y=>[one,zero,y,one],
+dot=(a,b,c,d)=>add(mul(a,b),mul(c,d)),
+cascade=([a,b,c,d],[e,f,g,h])=>[dot(a,e,b,g),dot(a,f,b,h),dot(c,e,d,g),dot(c,f,d,h)],
+transform=([a,b,c,d],z)=>div(add(mul(a,z),b),add(mul(c,z),d)),
+s21=([a,b,c,d])=>div(C(2),add(add(a,d),add(scale(b,1/S.z),scale(c,S.z))));
+function prop(f,d,loss=S.loss){return [Math.min(100,loss*Math.sqrt(f/100)*d*Math.LN10/20),TAU*f*d/(c*S.vf)]}
+function line(f,d,z=S.z,loss=0){
+ let [a,b]=prop(f,d,loss),u=C(Math.cosh(a)*Math.cos(b),Math.sinh(a)*Math.sin(b)),v=C(Math.sinh(a)*Math.cos(b),Math.cosh(a)*Math.sin(b));
+ return [u,scale(v,z),scale(v,1/z),u]
+}
+function component(p,f){
+ let {k,v,z}=p,w=TAU*f;
+ if(k==='TL')return line(f,v,z);
+ if(k==='OS'||k==='SS'){let t=Math.tan(prop(f,v)[1]);return shunt(C(0,(k==='OS'?t:-1/(t||1e-18))/z))}
+ v*=1+S.tol/100;
+ let x=k[1]==='L'?w*v/1000:k[1]==='C'?-1e6/(w*v):0;
+ let a=C(k[1]==='R'?v:S.q?Math.abs(x)/S.q:0,x);
+ return k[0]==='S'?series(a):shunt(inv(a));
+}
+function dut(f,track=false){
+ let z=loadZ(f),m=I,steps=[];
+ if(S.kind==='lp')m=cascade(series(C(S.R)),shunt(C(0,TAU*f*S.C/1e6)));
+ if(S.kind==='hp')m=cascade(series(C(0,-1e6/(TAU*f*S.C))),shunt(C(1/S.R)));
+ let bare=transform(m,z);
+ if(track)steps.push(gamma(bare));
+ for(const p of S.parts){
+   let h=component(p,f);
+   if(track){
+    for(let i=1;i<40;i++){
+     let fraction=i/40,u=p.k==='TL'?line(f,p.v*fraction,p.z):[one,scale(h[1],fraction),scale(h[2],fraction),one];
+     steps.push(gamma(transform(u,transform(m,z))))
+    }
+   }
+   m=cascade(h,m);if(track)steps.push(gamma(transform(m,z)))
+ }
+ let end=transform(m,z),total=cascade(line(f,S.length,S.zc,S.loss),m);
+ return {bare,end,input:transform(total,z),m,total,steps}
+}
+// Three-term one-port reflectometer including a short test fixture.
+function errors(f){
+ return [polar(.032,.65-f*.005),polar(.087,-1.1+f*.002),polar(.944*Math.exp(-.0018*Math.sqrt(f)),-.14-f*.0026)]
+}
+function instrument(g,f){
+ if(S.adapterC||S.adapterL){
+  let a=series(C(0,TAU*f*S.adapterL/1000)),b=shunt(C(0,TAU*f*S.adapterC/1e6));
+  g=gamma(transform(cascade(a,b),imp(g)))
+ }
+ if(S.delay)g=mul(g,polar(1,-2*TAU*f*S.delay/1000));
+ let [d,s,t]=errors(f);return add(d,div(mul(t,g),sub(one,mul(s,g))))
+}
+const atEnd=()=>S.plane==='end',fixture=(g,f)=>atEnd()?gamma(transform(line(f,S.length,S.zc,S.loss),imp(g))):g;
+const standards={open:one,short:C(-1),load:zero};
+function capture(k,f){return instrument(fixture(standards[k],f),f)}
+function coeff(f){
+ const D=cal.load(f),U=sub(cal.open(f),D),V=sub(cal.short(f),D),M=div(add(U,V),sub(U,V));
+ return [D,M,mul(U,sub(one,M))]
+}
+function correct(raw,f){
+ let [d,s,t]=coeff(f),u=sub(raw,d);
+ return div(u,add(t,mul(u,s)))
+}
+function thru(f){return mul(polar(.91,-.26-f*.004),atEnd()?s21(line(f,S.length,S.zc,S.loss)):one)}
+function measure(f,track=false){
+ let a=dut(f,track),g=standard?standards[standard]:gamma(atEnd()?a.end:a.input),raw=standard?capture(standard,f):instrument(gamma(a.input),f);
+ if(S.noise)raw=add(raw,scale(C(Math.sin(f*183.53+4),Math.sin(f*359.29)),S.noise/1000));
+ let corrected=!!cal.ready&&!S.raw&&!standard;
+ let y=corrected?correct(raw,f):raw;
+ if(abs(y)<1e-12)y=zero;
+ if(abs(sub(y,one))<1e-12)y=one;
+ if(abs(add(y,one))<1e-12)y=C(-1);
+ let t=s21(atEnd()?a.m:a.total),iso=polar(.008,.1+f*.003),tRaw=add(iso,mul(thru(f),t));
+ return {...a,f,g:y,z:imp(y),ideal:g,raw,t:cal.through&&corrected?div(sub(tRaw,cal.iso(f)),sub(cal.through(f),cal.iso(f))):tRaw,tRaw}
+}
+function preset(k){
+ edit=false;S.kind=k;let a=circuits[k];['R','L','C','X','P'].forEach((p,i)=>S[p]=a[i+2]??defaults()[p]);
+ if(k==='custom'){S.parts=[part('SL',50),part('PC',15)];S.network='custom'}
+ if(k==='crystal'){S.start=31.5;S.stop=32.1;S.markers=[31.62];S.active=0;invalidate()}
+}
+const part=(k,v=50,z=S.z)=>({k,v,z});
+function autoMatch(f=F(),high=false){
+ let prev=S.parts;S.parts=[];let [r,x]=dut(f).bare;S.parts=prev;
+ if(r<1e-7||r>1e9){toast('A lossless L match needs a finite, positive load resistance.');return false}
+ let sign=high?-1:1,w=TAU*f,z=S.z;
+ const ser=X=>part(X>0?'SL':'SC',X>0?X*1000/w:-1e6/(X*w)),
+ shu=B=>part(B>0?'PC':'PL',B>0?B*1e6/w:-1000/(B*w));
+ let out=[];
+ if(r<=z){let a=sign*Math.sqrt(r*(z-r));if(Math.abs(a-x)>1e-10)out.push(ser(a-x));if(a)out.push(shu(a/(r*z)))}
+ else{let [g,b]=inv([r,x]),v=sign*Math.sqrt(g*(1/z-g));out=[shu(v-b),ser(v*z/g)]}
+ S.parts=out;S.network='auto';S.q=S.tol=0;return true
+}
+function chooseNet(k){
+ let d=c*S.vf/F(),z=S.z;
+ if(k==='auto'){autoMatch()}
+ else{
+ S.network=k;S.parts=({none:[],pi:[part('PC',16),part('SL',80),part('PC',16)],t:[part('SL',50),part('PC',20),part('SL',50)],q:[part('TL',d/4,Math.sqrt(z*clamp(dut(F()).bare[0],.01,1e6)))],os:[part('TL',d/8),part('OS',d/10)],ss:[part('TL',d/8),part('SS',d/8)],ds:[part('OS',d/10),part('TL',d/8),part('OS',d/10)],custom:S.parts.length?S.parts:[part('SL',50)]})[k]
+ }
+ render()
+}
+function invalidate(){cal={};S.raw=false;standard='';S.overlay=false}
+function changeCable(){if(atEnd()&&(cal.ready||standard||keys.some(k=>cal[k])))invalidate()}
+function sample(){data=Array.from({length:S.n},(_,i)=>measure(indexF(i/(S.n-1))))}
+function isTwo(){return ['lp','hp','matched'].includes(S.kind)}
+
+// Instrument controls
+const opts=(map,value)=>Object.entries(map).map(([k,v])=>'<option value="'+k+'" '+(k==value?'selected':'')+'>'+(Array.isArray(v)?v[0]:v)+'</option>').join(''),
+field=(label,v,u,change)=>'<div class="field"><input aria-label="'+label+'" type="number" step="any" value="'+nice(v,8)+'" onchange="'+change+'"><small>'+u+'</small></div>',
+check=(text,k,fn='refresh()')=>'<label class="check"><input type="checkbox" '+(S[k]?'checked':'')+' onchange="S.'+k+'=this.checked;'+fn+'">'+text+'</label>',
+seg=(labels,active,fn)=>labels.map((l,i)=>'<button class="'+(i===active?'active':'')+'" onclick="'+fn+'('+i+')">'+l+'</button>').join(''),
+mapping=arr=>Object.fromEntries(arr.map(a=>[a,a]));
+const spec={R:['Resistance','Ω',0,10000,1],X:['Reactance','Ω',-10000,10000,0],L:['Inductance','nH',.001,1e7,1],C:['Capacitance','pF',.001,1e7,1],P:['Static C₀','pF',.001,1e5,1],length:['Length','m',0,100,1],zc:['Line impedance','Ω',10,300],vf:['Velocity factor','',.1,1],loss:['Loss at 100 MHz','dB/m',0,5,1],q:['Component Q · 0 ideal','',0,1000,1],tol:['Value shift','%',-20,20],adapterL:['Adapter series L','nH',0,10],adapterC:['Connector shunt C','pF',0,5],delay:['Extra one-way delay','ns',0,5],noise:['Noise','mΓ',0,20]};
+function rangePos(v,[,,lo,hi,lg]){if(lo<0&&hi===10000)return .5+Math.sign(v)*Math.asinh(Math.abs(v)/10)/Math.asinh(1000)/2;return lg?Math.log((v+(lo?0:hi/10000))/(lo||hi/10000))/Math.log((hi+(lo?0:hi/10000))/(lo||hi/10000)):(v-lo)/(hi-lo)}
+function rangeVal(t,[,,lo,hi,lg]){if(lo<0&&hi===10000)return 10*Math.sinh((2*t-1)*Math.asinh(1000));let a=lo?0:hi/10000;return lg?(lo+a)*((hi+a)/(lo+a))**t-a:lo+t*(hi-lo)}
+function partSpec(k){
+ let p=S.parts[parseInt(k.slice(1))],t=p.k;
+ return k[0]==='z'?['Section Z₀','Ω',1,1000,1]:['TL','OS','SS'].includes(t)?['Length','m',.000001,100,1]:[parts[t],...spec[t[1]].slice(1)]
+}
+function getValue(k){return spec[k]?S[k]:S.parts[+k.slice(1)][k[0]==='z'?'z':'v']}
+function control(k){
+ let a=spec[k]||partSpec(k),[label,u]=a,v=getValue(k),t=clamp(rangePos(v,a),0,1);
+ if(k==='length'&&S.kind==='fault')label='Distance to fault';
+ return '<div class="control" id="ctl'+k+'"><div class="between"><label for="s'+k+'">'+label+'</label>'+field(label,v,u,"adjust('"+k+"',this,false)")+'</div><input id="s'+k+'" type="range" min="0" max="10000" value="'+Math.round(10000*t)+'" style="--pos:'+t*100+'%" oninput="adjust(\''+k+'\',this,true)"></div>'
+}
+function adjust(k,el,slider){
+ let a=spec[k]||partSpec(k),v=slider?nice(rangeVal(+el.value/10000,a),4):+el.value;
+ v=clamp(v,a[2],a[3]);if(v<1e-12&&v>=0)v=0;
+ if(['length','vf','zc','loss'].includes(k)){edit=false;changeCable()}
+ if(['vf','zc','loss'].includes(k)){S.cable='Custom line';if($('cable'))$('cable').value=S.cable}
+ if(['delay','adapterC','adapterL'].includes(k)){invalidate();document.querySelectorAll('#body .calTx').forEach(el=>el.disabled=true)}
+ if(k==='R'&&S.kind==='hp')v=Math.max(.001,v);
+ if(k==='R'&&['r25','r100'].includes(S.kind)){S.kind='r';if($('dut'))$('dut').value='r'}
+ if(spec[k])S[k]=v;else S.parts[+k.slice(1)][k[0]==='z'?'z':'v']=Math.max(.000001,v);
+ let t=rangePos(v,a),r=$('s'+k);r.style.setProperty('--pos',t*100+'%');if(!slider)r.value=t*100;
+ $('ctl'+k).querySelector('input').value=nice(v,8);if(standard&&k!=='noise')standard='';refresh()
+}
+function setSweep(k,v){
+ if(k==='start')v=clamp(v,.1,S.stop-.001);
+ if(k==='stop')v=clamp(v,S.start+.001,6000);
+ if(k==='z')v=clamp(v,10,300);
+ if(v!==S[k]){if(k==='z')refs=[];S[k]=v;invalidate();S.markers=S.markers.map(f=>clamp(f,S.start,S.stop));toast('Sweep changed. Calibration cleared.')}
+ render()
+}
+function sweep(){
+ html('sweep','<h2>'+icon('sweep')+'Sweep</h2><i class="sep"></i>'+[['start','Start','MHz'],['stop','Stop','MHz']].map(([k,l,u])=>'<div class="pair"><label>'+l+'</label>'+field(l,S[k],u,"setSweep('"+k+"',+this.value)")+'</div>').join('')+
+ '<div class="pair"><label>Points</label><select aria-label="Sweep points" onchange="setSweep(\'n\',+this.value)">'+opts(mapping([101,201,401,801,1601]),S.n)+'</select></div><div class="pair"><label>Ref. Z₀</label>'+field('Reference impedance',S.z,'Ω',"setSweep('z',+this.value)")+'</div><div class="seg">'+seg(['Linear','Log'],+S.log,'setLog')+'</div>')
+}
+function setLog(v){setSweep('log',!!v)}
+function switchTab(i){if(i!==0)edit=false;tab=i;controls();refresh(false)}
+function quarter(n){edit=false;changeCable();S.length=clamp(n*c*S.vf/F(),0,100);if(S.length===100)toast('Length limited to 100 m');render()}
+function cableControls(){
+ return '<div class="between"><span class="sup" style="margin:0">Transmission line</span><button class="compact plain blue" onclick="switchTab(1)">Settings '+icon('arrow')+'</button></div><div class="between note" id="cableText"></div>'+control('length')+'<div class="row"><button class="full compact" onclick="quarter(0)">0 m</button><button class="full compact" onclick="quarter(.25)">λ / 4</button><button class="full compact" onclick="quarter(.5)">λ / 2</button></div>'
+}
+function controls(){
+ html('tabs',seg(['Circuit','Cable','Matching'],tab,'switchTab'));
+ let v='';
+ if(tab===0){
+ v='<label class="sup" for="dut">Device under test</label><select class="full" id="dut" onchange="standard=\'\';preset(this.value);render()">'+opts(circuits,S.kind)+'</select><div id="schematic"></div>'+[...circuits[S.kind][1]].map(control).join('');
+ if(!circuits[S.kind][1])v+='<p class="note">Ideal '+circuits[S.kind][0].toLowerCase()+' at the far end of the line.</p>';
+ if(S.parts.length)v+='<button class="compact full" onclick="switchTab(2)">Edit '+S.parts.length+' matching elements →</button>';
+ v+='<hr>'+cableControls()
+ }else if(tab===1){
+ v='<label class="sup" for="cable">Line model</label><select id="cable" class="full" onchange="changeCable();S.cable=this.value; if(cables[S.cable])[S.zc,S.vf,S.loss]=cables[S.cable];render()">'+opts(mapping(Object.keys(cables)),S.cable)+'</select><div id="schematic"></div>'+['length','zc','vf','loss'].map(control).join('')+'<div class="row">'+[0,.25,.5].map((x,i)=>'<button class="compact full" onclick="quarter('+x+')">'+['0 m','λ / 4','λ / 2'][i]+'</button>').join('')+'</div><hr><div id="lineInfo"></div><p class="note">Preset values are approximate. Loss scales with √f. Calibrate at the port to see the entire line, or at its end to remove its effect.</p>'
+ }else{
+ v='<span class="sup">Network at the load</span><select class="full" aria-label="Matching network" onchange="chooseNet(this.value)">'+opts(networks,S.network)+'</select><div class="row" style="margin-top:10px"><button class="primary full" onclick="autoMatch();render()">Auto match</button><button onclick="autoMatch(F(),true);render()">Alternate</button></div><p class="note">Tune at M'+(S.active+1)+'. Elements run from the load toward the cable. Numbers on the chart show each step.</p><div id="matchInfo"></div>';
+ S.parts.forEach((p,i)=>{let line=['TL','OS','SS'].includes(p.k);v+='<hr><div class="row" style="margin-bottom:8px"><b class="gold">'+(i+1)+'</b><select class="full" aria-label="Element '+(i+1)+'" onchange="S.parts['+i+']=part(this.value,[\'TL\',\'OS\',\'SS\'].includes(this.value)?.1:50);S.network=\'custom\';render()">'+opts(parts,p.k)+'</select><button class="iconbtn" title="Remove element" onclick="S.parts.splice('+i+',1);S.network=S.parts.length?\'custom\':\'none\';render()">'+icon('close')+'</button></div>'+control('v'+i)+(line?control('z'+i):'<button class="compact plain blue" onclick="roundPart('+i+')">Nearest E12 value</button>')})
+ v+='<hr><div class="between"><button onclick="S.parts.push(part(\'SL\'));S.network=\'custom\';render()" '+(S.parts.length>=10?'disabled':'')+'>+ Element</button><button onclick="chooseNet(\'none\')">Clear</button></div><br>'+check('Show matching path','steps')+'<details style="margin-top:12px"><summary>Loss & tolerance</summary><br>'+control('q')+control('tol')+'<p class="note">Common shift for lumped network parts. Q adds series loss to L and C.</p></details>'
+ }
+ html('controls',v)
+}
+function roundPart(i){let p=S.parts[i],base=10**Math.floor(Math.log10(p.v));p.v=nice([1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2,10].map(x=>x*base).sort((a,b)=>Math.abs(a-p.v)-Math.abs(b-p.v))[0]);render()}
+function schematic(){
+ if(!$('schematic'))return;
+ const path=d=>'<path d="'+d+'"/>',txt=(x,y,t,col='var(--sub)')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" stroke="none" font-size="11" font-family="var(--mono)" text-anchor="middle">'+t+'</text>',
+ symbols={R:'M0 0H5L8 -7L14 7L20 -7L26 7L32 -7L35 0H40',C:'M0 0H17M17 -10V10M23 -10V10M23 0H40',L:'M0 0H4a4 7 0 0 1 8 0a4 7 0 0 1 8 0a4 7 0 0 1 8 0a4 7 0 0 1 8 0H40',X:'M0 0H8V-6H32V6H8V0M32 0H40'},
+ el=(k,x,y,vert=false)=>'<g transform="translate('+x+' '+y+') rotate('+(vert?90:0)+')">'+path(symbols[k])+'</g>';
+ let a='<svg viewBox="0 0 260 106" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><rect x="6" y="30" width="47" height="55" rx="5" fill="var(--ctrl)" stroke="var(--major)"/>'+txt(29,54,'VNA','var(--ink)')+txt(29,70,S.z+'Ω','var(--blue)')+path('M53 38H108M53 78H108')+'<path d="M62 31H99V85H62Z" stroke="var(--blue)" stroke-dasharray="3 3"/>'+txt(81,20,nice(S.length,4)+'m')+txt(81,62,S.zc+'Ω','var(--blue)');
+ let k=S.kind,t=circuits[k][1];
+ if(tab===1||S.parts.length||k==='crystal'||k==='reall'){
+ a+=path('M108 38H132M108 78H132M212 38H235V78H212')+'<rect x="132" y="27" width="80" height="62" rx="4" fill="var(--ctrl)"/>'+txt(172,53,S.parts.length?'Network':k==='crystal'?'Quartz':k==='reall'?'Real L':'DUT','var(--ink)')+txt(172,70,S.parts.length?S.parts.length+' parts':'Z load','var(--blue)')
+ }else if(k==='o')a+=path('M108 38H207M108 78H207')+txt(178,62,'OPEN');
+ else if(k==='s')a+=path('M108 38H207V78H108')+txt(170,62,'SHORT');
+ else if(k.startsWith('p')||k==='hp'||k==='lp'){
+ let filter=['hp','lp'].includes(k);
+ if(filter){a+=el(k==='hp'?'C':'R',108,38)+txt(128,21,k==='hp'?'C':'R');t=(k==='hp'?'R':'C')+'R'}
+ a+=path('M'+(filter?148:108)+' 38H230M108 78H230');
+ [...t].forEach((s,i)=>{let x=230-46*(t.length-1-i);a+=el(s,x,38,true)+txt(x,21,filter&&i===1?S.z+'Ω':s,'var(--blue)')})
+ }else{
+ if(!t)t='R';let x=108+(120-t.length*40)/2;
+ a+=path('M108 38H'+x+'M'+(x+t.length*40)+' 38H240V78H108');
+ [...t].forEach((s,i)=>{a+=el(s,x+40*i,38)+txt(x+40*i+20,21,s,'var(--blue)')})
+ }
+ html('schematic',a+'</svg>')
+}
+function ladder(){
+ if(!S.parts.length)return '';
+ const W=80+S.parts.length*58, text=(x,y,v)=>'<text stroke="none" fill="var(--blue)" x="'+x+'" y="'+y+'" text-anchor="middle" font-size="11" font-family="var(--mono)">'+v+'</text>',
+ line=d=>'<path d="'+d+'"/>',shapes={R:'M0 0H6L9 -6L15 6L21 -6L27 6L33 -6L36 0H42',C:'M0 0H18M18 -9V9M24 -9V9M24 0H42',L:'M0 0H5a4 6 0 0 1 8 0a4 6 0 0 1 8 0a4 6 0 0 1 8 0a4 6 0 0 1 8 0H42'};
+ let out='<div id="ladder"><svg width="100%" style="min-width:'+W+'px" viewBox="0 0 '+W+' 100" stroke="var(--ink)" stroke-width="1.5" fill="none">'+text(22,54,'Line')+text(W-21,54,'Load')+line('M8 31H40M'+(W-40)+' 31H'+(W-8)+'M8 73H'+(W-8));
+ S.parts.forEach(({k},i)=>{
+  let x=W-40-(i+1)*58;
+  out+='<g transform="translate('+x+' 31)">'+text(29,-14,(i+1)+' '+k);
+  if(k==='TL')out+=line('M0 0H58M9 -5H49V47H9Z');
+  else if(k==='OS'||k==='SS')out+=line('M0 0H58M24 0V32M34 42V32M24 32V12M34 32V12'+(k==='SS'?'M24 32H34':''));
+  else if(k[0]==='S')out+=line('M0 0H8M50 0H58')+'<g transform="translate(8 0)">'+line(shapes[k[1]])+'</g>';
+  else out+=line('M0 0H58')+'<g transform="translate(29 0) rotate(90)">'+line(shapes[k[1]])+'</g>';
+  out+='</g>'
+ });
+ return out+'</svg></div>'
+}
+function markers(){
+ html('markers','<select aria-label="Active marker" onchange="S.active=+this.value;refresh(false)">'+S.markers.map((f,i)=>'<option value="'+i+'" '+(i===S.active?'selected':'')+'>M'+(i+1)+'</option>').join('')+'</select>');
+ html('freq','<span class="label">Frequency</span>'+field('Frequency',F(),'MHz','setF(+this.value)'))
+}
+function setF(f){S.markers[S.active]=clamp(f,S.start,S.stop);refresh(false)}
+$('freqSlider').oninput=e=>setF(indexF(e.target.value/10000));
+function addMarker(){if(S.markers.length>=5)return toast('Five markers available');S.markers.push(indexF((posF(F())+.17)%1));S.active=S.markers.length-1;refresh(false)}
+function metric(k,v){return '<div><small>'+k+'</small><b>'+v+'</b></div>'}
+function markerInfo(){
+ let a=measure(F()),r=abs(a.g);
+ modal('Marker details','<div class="metrics">'+metric('Impedance magnitude',fmt(abs(a.z))+' Ω')+metric('Impedance angle',phase(a.z))+metric('Admittance (mS)',complex(scale(inv(a.z),1000)))+metric('Mismatch loss',r>1+1e-10?'—':fmt(-10*Math.log10(Math.max(0,1-r*r)))+' dB')+metric('S₁₁ (dB)',fmt(db(r)))+metric('Normalized Z',complex(scale(a.z,1/S.z)))+'</div><hr>'+S.markers.map((f,i)=>'<div class="between note"><button onclick="S.active='+i+';refresh(false);closeModal()">M'+(i+1)+'</button>'+freqText(f)+' · '+complex(measure(f).z)+' Ω <button title="Remove marker" '+(S.markers.length===1?'disabled':'')+' onclick="S.markers.splice('+i+',1);S.active=0;refresh(false);markerInfo()">×</button></div>').join('')+'<hr><button onclick="closeModal();addMarker()">+ Add marker</button>')
+}
+function readouts(a){
+ let r=abs(a.g),p=r*r*100,wl=c*S.vf/F(),s=$('freqSlider'),angle=360*S.length/wl;
+ s.value=posF(F())*10000;s.style.setProperty('--pos',s.value/100+'%');
+ html('readout','<small>'+(standard?standard.toUpperCase()+' · raw':cal.ready&&!S.raw?(atEnd()?'Corrected at cable end':'Corrected at port'):'Input impedance · raw')+'</small><div class="big">'+complex(a.z)+' Ω</div><hr><div class="metrics">'+metric('VSWR',vswr(r)+(r>1+1e-8?'':':1'))+metric('Return loss',fmt(-db(r))+' dB')+metric('|Γ|',fmt(r,4))+metric('Phase ∠Γ',phase(a.g))+metric('Reflected',fmt(p)+'%')+metric('Accepted',p>100.000001?'—':fmt(Math.max(0,100-p))+'%')+'</div>');
+ if($('cableText'))html('cableText','<span>'+S.cable+' · '+S.zc+' Ω</span><span class="mono blue">'+fmt(angle,1)+'°</span>');
+ if($('lineInfo'))html('lineInfo','<div class="metrics">'+metric('Wavelength',nice(wl,4)+' m')+metric('Electrical length',fmt(angle,1)+'°')+metric('One-way loss',fmt(S.loss*S.length*Math.sqrt(F()/100))+' dB')+metric('Delay',fmt(S.length*1000/(S.vf*c))+' ns')+'</div>');
+ if($('matchInfo'))html('matchInfo',ladder()+'<div class="mono">Load &nbsp; '+complex(a.bare)+' Ω<br>After &nbsp;'+complex(a.end)+' Ω</div><p class="note">At the cable end · VSWR '+vswr(abs(gamma(a.end)))+' · '+freqText(F())+'</p>');
+ html('equations','<div class="sup">At '+freqText(F())+'</div>'+[['Normalized impedance','z = Z / Z₀',complex(scale(a.z,1/S.z),3)],['Reflection coefficient','Γ = (z − 1) / (z + 1)',complex(a.g,3)],['Voltage standing wave ratio','(1 + |Γ|) / (1 − |Γ|)',vswr(r)],['Return loss','−20 log₁₀ |Γ|',fmt(-db(r))+' dB'],['Guided wavelength','c · VF / f',nice(wl)+' m']].map(([l,k,v])=>'<div class="between note" title="'+l+'"><span class="mono">'+k+'</span><span class="blue mono">'+v+'</span></div>').join('')+'<hr><small>Ideal DUT at cable end &nbsp; '+complex(a.end)+' Ω<br>Ideal input at VNA &nbsp; '+complex(a.input)+' Ω</small>')
+}
+
+
+// Calibration. Cache the measured standards at the sweep points and evaluate the
+// same ideal standard models at arbitrary marker frequencies between samples.
+const keys=Object.keys(standards);
+function record(k){
+ const model=k==='iso'?f=>polar(.008,.1+f*.003):k==='through'?f=>add(cal.iso(f),thru(f)):f=>capture(k,f);
+ let values=new Map(Array.from({length:S.n},(_,i)=>{let f=indexF(i/(S.n-1));return [f,model(f)]}));
+ cal[k]=f=>values.get(f)??model(f)
+}
+function applyCal(both=false){
+ if(atEnd()&&S.length*S.loss*Math.sqrt(S.stop/100)>60){invalidate();toast('Too much line loss for reliable correction. Use the port plane.');return}
+ keys.forEach(k=>{if(!cal[k])record(k)});
+ cal.ready=true;standard='';S.raw=false;
+ if(both){record('iso');record('through')}
+}
+function calibration(){
+ let next=keys.find(k=>!cal[k]),ready=cal.ready,work=standard||cal.open||cal.short||cal.load,plane=atEnd()?'Cable end':'VNA port';
+ let buttons=keys.map((k,i)=>'<button class="'+(standard===k?'sel':cal[k]?'ok':'')+'" title="Connect '+k+'" onclick="connectStd(\''+k+'\')"><svg viewBox="0 0 48 31" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6H28M3 25H28M10 2V29M14 2V29"/>'+['<circle cx="31" cy="6" r="3"/><circle cx="31" cy="25" r="3"/>','<path d="M28 6H34V25H28"/>','<path d="M28 6H34L30 10L38 14L30 18L38 22L34 25H28"/>'][i]+'</svg>'+(cal[k]?'✓ ':'')+k.toUpperCase()+'</button>').join('');
+ html('cal','<div class="between"><h2>'+icon('cal')+' Calibration</h2><span class="state '+(ready&&!S.raw?'done':'')+'">'+(ready?(S.raw?'Bypassed':'Calibrated'):work?'In progress':'Uncalibrated')+'</span></div>'+
+ (ready?'<p class="note">'+plane+' · '+(cal.through?'SOL + transmission':'One-port SOL')+'</p><div class="row"><button class="full" onclick="S.raw=!S.raw;refresh()">'+(S.raw?'Use correction':'View raw')+'</button><button onclick="invalidate();refresh()">Recalibrate</button></div>':
+ '<div class="steps">'+buttons+'</div><button class="primary full" onclick="calStep()">'+(!next?'Apply calibration':standard&&!cal[standard]?'Measure '+standard.toUpperCase():'Measure '+next.toUpperCase())+' '+icon('arrow')+'</button>')+
+ '<div class="between" style="margin-top:9px"><small>'+(standard?standard.toUpperCase()+(cal[standard]?' recorded':' connected'):ready?'Noise & transmission':plane+' · '+S.z+' Ω')+'</small><button class="plain compact blue" onclick="calSettings()">Setup '+icon('tune')+'</button></div>')
+}
+function connectStd(k){edit=false;standard=k;refresh()}
+function calStep(){
+ edit=false;
+ let k=standard&&!cal[standard]?standard:keys.find(k=>!cal[k]);
+ if(k){record(k);standard=k}
+ else {applyCal();if(cal.ready)toast('Correction applied. DUT reconnected.')}
+ refresh()
+}
+function calSettings(){
+ modal('VNA calibration','<label class="sup">Calibration plane</label><select class="full" onchange="invalidate();S.plane=this.value;refresh();calSettings()">'+opts({port:'VNA port · include the cable',end:'Cable end · remove the cable'},S.plane)+'</select><p>Connect and measure OPEN, SHORT and a '+S.z+' Ω LOAD. Apply the correction to reconnect the circuit. Changing sweep settings or the calibrated fixture clears the calibration.</p>'+control('noise')+'<details><summary>Adapter and connector errors</summary><p class="note">Changing fixture values clears the calibration. Repeat SOL after each change.</p>'+['adapterL','adapterC','delay'].map(control).join('')+'</details><p class="note">Repeatable receiver noise is added to the DUT. Calibration uses noiseless standards. A long lossy cable can amplify residual errors.</p><hr><h3>Forward transmission</h3><p>After SOL, isolate the two ports to measure leakage, then join them to measure tracking. This is a simplified S₂₁ correction.</p><div class="row"><button class="calTx" '+(!cal.ready?'disabled':'')+' onclick="record(\'iso\');cal.through=null;refresh();calSettings()">'+(cal.iso?'✓ ':'')+'Isolation</button><button class="calTx" '+(!cal.iso?'disabled':'')+' onclick="record(\'through\');refresh();calSettings()">'+(cal.through?'✓ ':'')+'Through</button></div><hr><div class="between"><button onclick="invalidate();refresh();closeModal()">Clear calibration</button><button class="primary" onclick="closeModal()">Done</button></div>')
+}
+// Canvas drawing in logical pixels
+let colors={},geo={},hover=null;
+function palette(){let st=getComputedStyle(document.body);for(let k of ['ink','blue','yellow','sub','grid','major','well','panel','edge','faint'])colors[k]=st.getPropertyValue('--'+k).trim()}
+function canvas(id){
+ let el=$(id),w=el.clientWidth,h=el.clientHeight,px=Math.min(3,window.devicePixelRatio||1),ctx=el.getContext('2d');
+ if(el.width!==Math.round(w*px)||el.height!==Math.round(h*px)){el.width=Math.round(w*px);el.height=Math.round(h*px)}
+ ctx.setTransform(px,0,0,px,0,0);ctx.fillStyle=colors.well;ctx.fillRect(0,0,w,h);
+ ctx.lineJoin=ctx.lineCap='round';
+ function pen(color,width,dash){ctx.lineWidth=width;ctx.strokeStyle=colors[color]||color;ctx.setLineDash(dash)}
+ function path(a,col='grid',width=1,dash=[]){
+  ctx.beginPath();let draw=false;for(let p of a){if(!p||!p.every(Number.isFinite)){draw=false;continue}if(draw)ctx.lineTo(...p);else ctx.moveTo(...p);draw=true}pen(col,width,dash);ctx.stroke()
+ }
+ function circle(x,y,r,col='grid',width=1,dash=[],fill=''){
+  if(!Number.isFinite(r)||r>1e8||r<0)return;ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(fill){ctx.fillStyle=colors[fill]||fill;ctx.fill()}pen(col,width,dash);ctx.stroke()
+ }
+ function label(s,x,y,col='sub',size=11,align='center',bg=false){
+  ctx.font='500 '+size+'px '+(size>12?'Arial':'monospace');ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=colors[col]||col;
+  if(bg){ctx.strokeStyle=colors.well;ctx.lineWidth=3;ctx.setLineDash([]);ctx.strokeText(s,x,y)}
+  ctx.fillText(s,x,y)
+ }
+ return {ctx,w,h,path,circle,label}
+}
+const refColors=['#ff914a','#16cebb','#e982ce'];
+function drawSmith(){
+ const {ctx,w,h,path,circle,label}=canvas('smith'),r=Math.max(40,Math.min(w,h)/2-(S.scale?46:30))*view.k,x=w/2+view.x,y=h/2+view.y,xy=([u,v])=>[x+r*u,y-r*v],pt=(a,l=r)=>[x+l*Math.cos(a),y-l*Math.sin(a)],small=r<185;
+ geo={x,y,r,xy};
+ ctx.save();circle(x,y,r,'major');ctx.clip();
+ const vals=[.05,.1,.15,.2,.3,.4,.5,.6,.8,1,1.2,1.5,2,2.5,3,4,5,7,10,15,20],major=[.2,.5,1,2,5];
+ for(let q of S.mode==='Z'?[1]:S.mode==='Y'?[-1]:[-1,1]){
+  for(let n of vals){
+   let bold=major.includes(n);
+   if(!bold&&(small||S.mode==='Z+Y'))continue;
+   ctx.globalAlpha=bold?1:.56;
+   let style=[bold?'major':'grid',bold?1:.75,q<0&&S.mode==='Z+Y'?[3,4]:[]];
+   circle(x+q*r*n/(1+n),y,r/(1+n),...style);
+   for(let s of [-1,1])circle(x+q*r,y+s*r/n,r/n,...style)
+  }
+ }
+ ctx.globalAlpha=1;path([[x-r,y],[x+r,y]],'major');
+ if(S.gridGuide&&hover){
+   let q=S.mode==='Y'?-1:1,[a,b]=imp(scale(hover,q),1);
+   if(a>=0)circle(x+q*r*a/(1+a),y,r/(1+a),'blue',1.5);
+   if(Math.abs(b)>1e-6)circle(x+q*r,y-q*r/b,r/Math.abs(b),'yellow',1.5)
+ }
+ ctx.restore();circle(x,y,r,'faint',1.2);
+ let q=S.mode==='Y'?-1:1;
+ for(let n of major){
+  let v=S.normalized?n:n*(q===1?S.z:1000/S.z);
+  label(nice(v,3),x+q*r*(n-1)/(n+1),y+10,'sub',small?9:11,'center',true);
+  for(let s of [-1,1])label((s>0?'+':'−')+nice(v,3),...pt((q===1?0:PI)+s*2*Math.atan(1/n),r-14),'sub',small?9:11,'center',true)
+ }
+ label(q===1?'0':'∞',x-r+9,y+10);label(q===1?'∞':'0',x+r-9,y+10);
+ if(S.scale){
+  circle(x,y,r+12,'grid',.8);
+  for(let i=0;i<200;i++){
+   let a=-i*TAU/200;
+   path([pt(a,r+4),pt(a,r+(i%10===0?15:i%2===0?11:8))],i%10===0?'sub':'major',i%10===0?1.3:.7);
+   if(i%(small?20:10)===0)label((i/400).toFixed(3).replace(/0$/,''),...pt(a,r+27),'faint',10)
+  }
+ }
+ const a=measure(F(),S.steps&&tab===2),m=abs(a.g);
+ if(S.ring)circle(x,y,r*m,'yellow',1,[4,5]);
+ path([[x,y],xy(a.g)],'yellow',1,[3,4]);circle(x,y,2,'ink',1,[],'ink');
+ if(S.overlay)path(data.map(v=>xy(cal.ready?(S.raw?correct(v.raw,v.f):v.raw):v.ideal)),'sub',1.8,[5,4]);
+ refs.forEach((ref,i)=>{let line=ref.a.map(v=>xy(v.g));path(line,refColors[i],2,[8,4]);if(line.length)circle(...line[0],3,refColors[i])});
+ let line=data.map(v=>xy(v.g));ctx.shadowBlur=6;ctx.shadowColor=colors.blue+'66';path(line,'blue',2.8);ctx.shadowBlur=0;
+ circle(...line[0],3.5,'well',1,[],'blue');let [ex,ey]=line.at(-1);ctx.fillStyle=colors.blue;ctx.fillRect(ex-3,ey-3,6,6);
+ if(a.steps.length>1&&!standard){
+  path(a.steps.map(xy),'ink',2,[6,3]);a.steps.forEach((p,i)=>{if(i%40===0){let [u,v]=xy(p);circle(u,v,8,'blue',1,[],'panel');label(i/40,u,v,'ink',10)}})
+ }
+ S.markers.forEach((f,i)=>{
+  let [u,v]=xy(measure(f).g),sel=i===S.active;
+  circle(u,v,sel?6:4,'well',2,[],sel?'yellow':'ink');
+  label('M'+(i+1),u+(u>x+r*.8?-16:16),v+(v<26?15:-14),sel?'yellow':'ink',12,'center',true)
+ });
+ label(edit?'EDIT LOAD':pan?'PAN':S.mode==='Y'?'ADMITTANCE':'S₁₁',13,17,edit?'yellow':'blue',12,'left');
+ label(S.normalized?'Normalized':q===1?'Ω':'mS',w-12,17,'sub',11,'right');
+ if(S.scale)label('λ toward source',12,h-15,'faint',10,'left')
+}
+function zoom(n){if(!n)view={k:1,x:0,y:0};else{let k=clamp(view.k*n,1,8);view.x*=k/view.k;view.y*=k/view.k;view.k=k;if(k===1)view.x=view.y=0}drawSmith()}
+function expand(){$('chart').classList.toggle('enlarge');zoom(0)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open&&$('chart').classList.contains('enlarge'))expand()});
+function chartTools(){
+ modal('Chart tools','<div class="stack" id="chartTools"><div class="seg">'+seg(['Trace marker','Pan','Edit load'],edit?2:pan?1:0,'interaction')+'</div><small>Edit load switches to a direct R + jX termination with zero cable length, no matching parts and SOL correction. Drag anywhere inside the disk.</small>'+check('Normalized grid values','normalized')+check('Wavelength scale toward source','scale')+check('Highlight circles under pointer','gridGuide')+check('Constant VSWR circle','ring')+check('Show network steps in Matching','steps')+'<div class="row"><button onclick="saveRef();closeModal()">Hold trace</button><button onclick="png(\'smith\')">Save PNG</button></div></div>')
+}
+function interaction(i){edit=i===2;pan=i===1;if(edit){let z=dut(F()).bare;S.kind='rx';S.R=clamp(z[0],0,10000);S.X=clamp(z[1],-10000,10000);S.parts=[];S.network='none';S.length=S.noise=0;invalidate();applyCal();tab=0}closeModal();render()}
+function setMode(i){S.mode=['Z','Y','Z+Y'][i];refresh(false)}
+let drag=null;
+function pointer(e){
+ let {x,y,r,xy}=geo,u=e.offsetX,v=e.offsetY,g=[(u-x)/r,(y-v)/r],tip=$('tip');
+ if(drag){
+  tip.hidden=true;hover=null;
+  if(pan||drag.shift){view.x=drag.x+u-drag.u;view.y=drag.y+v-drag.v;drawSmith();return}
+  if(edit){let z=imp(abs(g)>1?scale(g,1/abs(g)):g);S.R=nice(clamp(z[0],0,10000));S.X=nice(clamp(z[1],-10000,10000));controls();refresh();return}
+  let best=Infinity,hit;for(let p of data){let d=abs(sub(p.g,g));if(d<best-1e-11){best=d;hit=p}}
+  if(hit)setF(hit.f);return
+ }
+ hover=abs(g)<=1?g:null;tip.hidden=!hover;
+ if(hover){
+  let z=imp(g),a=abs(g);
+  tip.textContent='Z  '+complex(z)+' Ω\nY  '+complex(scale(inv(z),1000))+' mS\nΓ  '+fmt(a,3)+' ∠ '+phase(g)+'\nVSWR '+vswr(a)+' · RL '+fmt(-db(a))+' dB';
+  tip.style.left=Math.max(2,Math.min(u+14,$('smith').clientWidth-tip.offsetWidth-4))+'px';tip.style.top=Math.max(2,v-tip.offsetHeight-12)+'px'
+ }
+ drawSmith()
+}
+$('smith').onpointerdown=e=>{let u=e.offsetX,v=e.offsetY;drag={u,v,x:view.x,y:view.y,shift:e.shiftKey};$('smith').setPointerCapture(e.pointerId);pointer(e)};
+$('smith').onpointermove=pointer;
+$('smith').onlostpointercapture=()=>drag=null;
+$('smith').onpointerleave=()=>{hover=null;$('tip').hidden=true;drawSmith()};
+function legend(){
+ html('modes',seg(['Z','Y','Z+Y'],['Z','Y','Z+Y'].indexOf(S.mode),'setMode'));
+ html('legend','<span><i class="swatch"></i>S₁₁ '+(standard?standard.toUpperCase():cal.ready&&!S.raw?'corrected':'raw')+'</span>'+check(cal.ready?S.raw?'Corrected':'Raw':'Ideal','overlay')+check('VSWR','ring')+'<div class="spacer"></div><button class="compact" onclick="'+(edit||pan?'interaction(0)':'saveRef()')+'">'+(edit||pan?'Exit tool':'Hold trace')+'</button>'+refs.map((v,i)=>'<button class="compact" onclick="refs.splice('+i+',1);refresh(false)"><i class="swatch" style="border-color:'+refColors[i]+'"></i>'+escapeText(v.name.slice(0,22))+' ×</button>').join(''))
+}
+
+
+// Frequency traces and band-limited reflectometry
+const quantities={S11:'S₁₁ magnitude · dB',RL:'Return loss · dB',VSWR:'VSWR',Z:'|Z| · Ω',RX:'R and X · Ω',Phase:'S₁₁ phase · °',Power:'Forward / reflected · %',S21:'S₂₁ magnitude · dB',IL:'Insertion loss · dB',Delay:'S₂₁ group delay · ns',TDR:'TDR · echo magnitude'};
+const twoGraph=()=>['S21','IL','Delay'].includes(S.graph);
+function vals(a,i,arr,second=false){
+ let r=abs(a.g),z=imp(a.g),t=a.t;
+ switch(S.graph){
+ case 'S11':return Math.max(-100,db(r));
+ case 'RL':return Math.min(100,-db(r));
+ case 'VSWR':return r>=1?100:Math.min(100,(1+r)/(1-r));
+ case 'Z':return Math.min(1e5,abs(z));
+ case 'RX':return clamp(z[+second],-1e5,1e5);
+ case 'Phase':return r<1e-10?NaN:arg(a.g)*180/PI;
+ case 'Power':return second?100*r*r:100;
+ case 'IL':case 'S21':return t?(S.graph==='IL'?-1:1)*Math.max(-100,db(abs(t))):NaN;
+ case 'Delay':{
+  let p=arr[i?i-1:1];return p?.t&&t?-1000*arg(div(t,p.t))/(TAU*(a.f-p.f)):NaN
+ }
+ }
+}
+let graphFrame={},echo=null;
+function reflectogram(){
+ let A=S.log?Array.from({length:S.n},(_,i)=>measure(S.start+(S.stop-S.start)*i/(S.n-1))):data,
+ span=S.stop-S.start,df=span/(S.n-1),max=c*S.vf/(2*df),step=c*S.vf/(2*span),n=Math.min(2048,4*S.n),peak=0,ys=[],weights=A.map((a,i)=>.5-.5*Math.cos(TAU*i/(S.n-1))),sum=weights.reduce((a,b)=>a+b);
+ for(let j=0;j<n;j++){
+ let re=0,im=0,angle=TAU*j/n,cos=Math.cos(angle),sin=Math.sin(angle),u=1,v=0;
+ for(let i=0;i<A.length;i++){let [a,b]=A[i].g;re+=(u*a-v*b)*weights[i];im+=(v*a+u*b)*weights[i];let tmp=u*cos-v*sin;v=u*sin+v*cos;u=tmp}
+ ys.push(Math.hypot(re,im)/sum);if(ys[j]>ys[peak])peak=j
+ }
+ return {ys,max,step,peak:peak*max/n}
+}
+function drawGraph(){
+ let {w,h,ctx,label,path,circle}=canvas('graph'),l=58,b=h-35,t=20,right=w-28,W=right-l,td=S.graph==='TDR',dual=['RX','Power'].includes(S.graph),arr=[],title=quantities[S.graph],notes='';
+ if(td){echo??=reflectogram();arr.push([echo.ys.map((v,i)=>[i/echo.ys.length,v]),'blue',[]]);notes='Peak '+fmt(echo.peak,3)+' m · nominal resolution '+fmt(echo.step,3)+' m · range '+fmt(echo.max,2)+' m · Hann window'}
+ else{
+ let addSeries=(A,col,dash,second=false)=>arr.push([A.map((p,i)=>[posF(p.f),vals(p,i,A,second)]).filter(p=>p[0]>=-1e-9&&p[0]<=1.0000001),col,dash]);
+ if(!twoGraph()||isTwo()&&!standard)addSeries(data,'blue',[]);
+ if(dual)addSeries(data,'yellow',[6,3],true);
+ if(S.overlay&&!twoGraph())addSeries(data.map(v=>({...v,g:cal.ready?(S.raw?correct(v.raw,v.f):v.raw):v.ideal})),'sub',[3,4]);
+ refs.forEach((ref,i)=>addSeries(ref.a,refColors[i],[8,4]));
+ if(twoGraph())notes=!isTwo()||standard?'Select an RC filter or a matched termination for simulated S₂₁.':cal.through&&!S.raw?'Forward transmission corrected':'Raw transmission · use Setup → Isolation and Through after SOL';
+ if(dual)notes=S.graph==='RX'?'Solid R · dashed X':'Solid incident · dashed reflected';
+ }
+ let lo=Infinity,hi=-Infinity;
+ for(let [A] of arr)for(let [,v] of A)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ if(!isFinite(lo)){lo=0;hi=1;label('No trace in this range',w/2,h/2)}
+ if(['S11','S21','IL','RL'].includes(S.graph)){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+ if(td||['Power','Z'].includes(S.graph))lo=0;
+ if(S.graph==='VSWR')lo=1;
+ if(S.graph==='VSWR'&&hi>=100)notes+=' · Plot capped at 100';
+ if(['S11','S21','IL','RL'].includes(S.graph)&&(hi>=100||lo<=-100))notes+=' · Plot limit 100 dB';
+ if(['Z','RX'].includes(S.graph)&&Math.max(Math.abs(lo),Math.abs(hi))>=1e5)notes+=' · Plot limit 100 kΩ';
+ if(S.graph==='Phase'){lo=-180;hi=180}
+ let pad=Math.max(.0001,(hi-lo)*.08);if(hi-lo<1e-8)pad=Math.max(1,Math.abs(hi)*.1);lo-=pad;hi+=pad;
+ let X=v=>l+v*W,Y=v=>b-(v-lo)/(hi-lo)*(b-t),ticks=w>760?8:w>480?5:3;
+ graphFrame={l,W};
+ for(let i=0;i<=ticks;i++){let x=X(i/ticks);path([[x,t],[x,b]],'edge');label(td?nice(echo.max*i/ticks,4)+' m':freqText(indexF(i/ticks)),x,b+17,'sub',10,i===ticks?'right':'center')}
+ for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;path([[l,Y(v)],[right,Y(v)]],'edge');label(nice(v,4),l-8,Y(v),'sub',10,'right')}
+ for(let [A,col,dash] of arr){path(A.map(([x,y])=>[X(x),Y(y)]),col,2,dash);if(A.length===1)circle(X(A[0][0]),Y(A[0][1]),3,col)}
+ if(!td)S.markers.forEach((f,i)=>{
+ let x=X(posF(f)),col=i===S.active?'yellow':'ink',n=Math.round(posF(f)*(S.n-1));
+ path([[x,t],[x,b]],col,1,[4,3]);label('M'+(i+1),x,11,col);
+ if(!twoGraph()||isTwo()&&!standard){let v=vals(measure(f),n,data);if(S.graph==='Delay')v=vals(data[n],n,data);
+ if(Number.isFinite(v))circle(x,Y(v),4,'well',1,[],col)}
+ });
+ else {let x=X(echo.peak/echo.max);path([[x,t],[x,b]],'yellow',1,[4,4]);label('Peak',x,10,'yellow')}
+ let val=td?null:vals(data[Math.round(posF(F())*(S.n-1))],Math.round(posF(F())*(S.n-1)),data);
+ if(!td&&S.graph!=='Delay')val=vals(measure(F()),0,data,S.graph==='Power');
+ if(S.graph==='RX')val=complex(measure(F()).z);
+ if(S.graph==='VSWR')val=vswr(abs(measure(F()).g));
+ if(['S11','RL'].includes(S.graph))val=fmt((S.graph==='RL'?-1:1)*db(abs(measure(F()).g)),3);
+ if(!td&&typeof val==='number')val=Number.isFinite(val)?fmt(val,3):'—';
+ if(twoGraph()&&(!isTwo()||standard))val=null;
+ if(!td&&S.graph==='S11'){
+ let i=Math.round(posF(F())*(data.length-1)),a=i,d=i;if(abs(data[i].g)<=Math.sqrt(.1)){while(a>0&&abs(data[a-1].g)<=Math.sqrt(.1))a--;while(d<data.length-1&&abs(data[d+1].g)<=Math.sqrt(.1))d++;notes='−10 dB span around marker · '+freqText(data[d].f-data[a].f)+(a===0||d===data.length-1?' (sweep limited)':'')}
+ }
+ if(2*S.length*(S.stop-indexF((S.n-2)/(S.n-1)))/(c*S.vf)>.5)notes+=' · Cable phase undersampled. Narrow sweep or increase points.';
+ html('graphLegend','<span><i class="swatch"></i>'+title+'</span>'+(val!==null?'<b class="gold mono">M'+(S.active+1)+' '+val+'</b>':'')+'<small>'+notes+'</small>')
+}
+function graphMove(e){if(S.graph!=='TDR')setF(indexF(clamp((e.offsetX-graphFrame.l)/graphFrame.W,0,1)))}
+$('graph').onpointerdown=e=>{$('graph').setPointerCapture(e.pointerId);graphMove(e)};
+$('graph').onpointermove=e=>{if($('graph').hasPointerCapture(e.pointerId))graphMove(e)};
+$('quantity').onchange=e=>{S.graph=e.target.value;drawGraph()};
+function best(){setF(data.reduce((a,v)=>abs(v.g)<abs(a.g)?v:a).f)}
+// Waves on the physical line. Forward amplitude at its input is the reference.
+let running=false,theta=0,last=0,raf;
+function drawWaves(){
+ let {w,h,path,label}=canvas('wave'),f=F(),L=S.length,y=h/2,mode=$('waveType').selectedIndex,g=gamma(dut(f).end,S.zc),[a,b]=prop(f,L);
+ for(let i=0;i<9;i++){let x=24+(w-48)*i/8;path([[x,25],[x,h-25]],'edge')}
+ path([[24,y],[w-24,y]],'major');
+ label('VNA · 0 m',18,13,'sub',11,'left');label('Load · '+nice(L)+' m',w-18,13,'sub',11,'right');
+ if(!L){label('Increase cable length to see the waves',w/2,y,'ink',12,'center',true);return}
+ if(mode===3){
+  let step=(theta/TAU)%1*2.6-.3,gl=gamma(C(dut(f).end[0]),S.zc)[0],curves=[[],[]];
+  for(let i=0;i<=400;i++){
+    let t=i/400,x=24+(w-48)*t;
+    curves[0].push([x,y-68*Math.exp(-(((step-t)/.065)**2)-a*t)]);
+    curves[1].push([x,y-68*gl*Math.exp(-(((step-2+t)/.065)**2)-a*(2-t))])
+  }
+  path(curves[0],'blue',2);path(curves[1],'yellow',2,[5,3]);
+  label('Round trip '+fmt(2000*L/(c*S.vf))+' ns · ΓR = '+fmt(gl,3),w/2,h-12,'sub',11);return
+ }
+ let traces=[[],[],[]],N=Math.min(3600,Math.max(Math.floor(w),Math.ceil(10*b)));
+ for(let i=0;i<=N;i++){
+ let t=i/N,x=24+(w-48)*t,p=polar(Math.exp(-a*t),theta-b*t),q=mul(g,polar(Math.exp(-a*(2-t)),theta-b*(2-t))),
+ v=mode===2?[abs(add(p,q)),abs(sub(p,q))]:[p[0],q[0]*(mode?-1:1),mode?p[0]-q[0]:p[0]+q[0]];
+ v.forEach((s,j)=>traces[j].push([x,mode===2?h-30-s*(h-60)/2:y-s*(h-60)/4]))
+ }
+ traces.forEach((tr,i)=>path(tr,['blue','yellow','ink'][i],i===2?2.2:1.65,i===1?[6,4]:[]));
+ label('λ = '+nice(c*S.vf/f,4)+' m   ·   '+nice(L*f/(c*S.vf),4)+' cycles',w/2,h-12,'faint',11)
+}
+function waveLabels(){
+ html('play',icon(running?'pause':'play'));
+ if($('waveType').selectedIndex===3){html('waveLegend','<span class="blue">━ Incident</span><span class="gold">┅ Reflected</span><small>Illustrative pulse · resistive end approximation · loss at marker</small>');return}
+ html('waveLegend','<span class="blue">━ '+($('waveType').selectedIndex===2?'|V|':'Incident →')+'</span><span class="gold">┅ '+($('waveType').selectedIndex===2?'Zc |I|':'← Reflected')+'</span>'+($('waveType').selectedIndex===2?'':'<span>━ Sum</span>')+'<small>Normalized to incident amplitude · physical DUT</small>')
+}
+function tick(t){if(!running)return;theta+=(last?Math.min(50,t-last):0)*.003*$('speed').value;last=t;drawWaves();raf=requestAnimationFrame(tick)}
+function animateStep(deg){running=false;cancelAnimationFrame(raf);theta=deg?theta+deg*PI/180:0;drawWaves();waveLabels()}
+$('play').onclick=()=>{running=!running;last=0;cancelAnimationFrame(raf);if(running)raf=requestAnimationFrame(tick);waveLabels()};
+$('waveType').onchange=()=>{waveLabels();drawWaves()};
+
+
+// Local file interchange. Replay only whitelisted configuration fields.
+function escapeText(s){let e=document.createElement('span');e.textContent=s;return e.innerHTML}
+function saveRef(){if(refs.length>=3)return toast('Remove a held trace with × first.');refs.push({name:circuits[S.kind][0],a:data.map(({f,g,t})=>({f,g,t:isTwo()&&!standard?t:null}))});refresh(false)}
+function download(name,content,mime='text/plain'){
+ let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function sourceFile(){let a=document.createElement('a');a.href=location.href.split('#')[0];a.download='index_v1.html';a.click()}
+function png(id){$(id).toBlob(blob=>download('SmithLab-'+id+'.png',blob))}
+function files(){
+ modal('Files & traces','<div class="stack"><div class="formgrid"><button onclick="$(\'file\').click()">'+icon('folder')+' Import file</button><button onclick="download(\'smith-lab.json\',JSON.stringify({version:1,S,sol:!!cal.ready,through:!!cal.through},null,2))">Save setup · JSON</button></div><small>Load a saved setup or overlay a NanoVNA Touchstone 1.x or CSV trace. CSV columns are frequency in Hz, S₁₁ real, S₁₁ imaginary and optional S₂₁ real and imaginary. Imported traces retain their recorded frequencies.</small><div id="fileMsg" class="gold"></div><hr><div class="sup">Export current sweep</div><div class="formgrid"><button onclick="exportTrace(0)">CSV</button><button onclick="exportTrace(1)">S₁₁ · .s1p</button><button '+(isTwo()&&!standard?'':'disabled')+' onclick="exportTrace(2)">Ideal two-port · .s2p</button><button onclick="png(\'smith\')">Smith chart · PNG</button><button onclick="png(\'graph\')">Response · PNG</button><button onclick="refs=[];refresh(false);closeModal()">Clear overlays</button></div><small>CSV and S1P use the displayed calibration state. S2P uses the physical model at the selected plane for all four parameters. Choose an RC filter or matched termination to enable it.</small></div>')
+}
+function ports([a,b,d,e]){
+ let t=s21([a,b,d,e]),u=sub(scale(b,1/S.z),scale(d,S.z)),v=sub(a,e);
+ return [scale(mul(t,add(u,v)),.5),t,t,scale(mul(t,sub(u,v)),.5)]
+}
+function exportTrace(n){
+ let two=isTwo()&&!standard,head=n?'! Smith Chart Lab '+(n===2?'ideal two-port':'measured reflection')+'\n# Hz S RI R '+S.z:'Hz,S11_Re,S11_Im'+(two?',S21_Re,S21_Im':'');
+ let rows=data.map(v=>[v.f*1e6,...(n===2?ports(atEnd()?v.m:v.total).flat():[...v.g,...(!n&&two?v.t:[])])].join(n?' ':','));
+ download('smith-lab.'+['csv','s1p','s2p'][n],[head,...rows].join('\n')+'\n')
+}
+function parseTrace(name,txt){
+ let csv=/\.csv$/i.test(name),two=/\.s2p$/i.test(name),unit=csv?1e-6:1e3,type=csv?'RI':'MA',z=csv?S.z:50,buf=[],A=[];
+ const pair=(x,y)=>type==='RI'?[x,y]:polar(type==='DB'?10**(x/20):x,y*PI/180);
+ for(let line of txt.split(/\r?\n/)){
+ line=line.split('!')[0].trim();if(!line)continue;
+ if(line.startsWith('#')&&!csv){
+ let tokens=line.slice(1).trim().toUpperCase().split(/\s+/);if(tokens.some(s=>['Y','Z','G','H'].includes(s)))throw Error('Select S-parameter data.');
+ unit=({HZ:1e-6,KHZ:.001,MHZ:1,GHZ:1000})[tokens[0]]??1000;
+ type=tokens.find(s=>['DB','RI','MA'].includes(s))||'MA';if(tokens.includes('R'))z=+tokens[tokens.indexOf('R')+1];continue
+ }
+ if(csv&&!A.length&&/^[a-z#]/i.test(line)){if(/MHz/i.test(line))unit=1;else if(/GHz/i.test(line))unit=1e3;else if(/kHz/i.test(line))unit=.001;continue}
+ let nums=line.split(/[\s,;]+/).map(Number);
+ if(!nums.every(Number.isFinite))throw Error('Invalid trace data. Use a numeric CSV or Touchstone 1.x file.');
+ if(csv){if(![3,5].includes(nums.length))throw Error('CSV requires 3 or 5 columns.');two=nums.length===5}
+ buf.push(...nums);let count=csv?nums.length:two?9:3;
+ while(buf.length>=count){
+ let [f,x,y,u,v]=buf.splice(0,count);
+ if(f<0||A.length&&f*unit<=A.at(-1).f)throw Error('Frequencies must increase.');
+ A.push({f:f*unit,g:pair(x,y),t:two?pair(u,v):null});
+ if(A.length>100000)throw Error('Limit the trace to 100,000 points.')
+ }
+ }
+ if(!A.length||buf.length||A.some(p=>![p.f,...p.g,...(p.t||[])].every(Number.isFinite)))throw Error('Incomplete or invalid trace.');
+ if(z!==S.z)throw Error('Set reference Z₀ to '+z+' Ω to match this file.');
+ return {name,a:A}
+}
+function restore(obj){
+ let p=obj.S,d=defaults(),ok=b=>{if(!b)throw Error('Invalid Smith Lab configuration.')};
+ ok(obj.version===1&&p);
+ for(let [k,v] of Object.entries(d)){
+  if(typeof v==='boolean')ok(typeof p[k]==='boolean');
+  if(typeof v==='number')ok(Number.isFinite(p[k]));
+  if(typeof v==='string')ok(typeof p[k]==='string');
+  d[k]=p[k]
+ }
+ for(let [k,m] of Object.entries({kind:circuits,network:networks,cable:cables,mode:mapping(['Z','Y','Z+Y']),plane:mapping(['port','end']),graph:quantities}))ok(Object.hasOwn(m,d[k]));
+ ok(d.start>=.1&&d.stop<=6000&&d.stop>d.start&&[101,201,401,801,1601].includes(d.n)&&d.z>=10&&d.z<=300);
+ ok(Array.isArray(d.markers)&&d.markers.length>=1&&d.markers.length<=5&&d.markers.every(f=>Number.isFinite(f)&&f>=d.start&&f<=d.stop)&&Number.isInteger(d.active)&&d.active>=0&&d.active<d.markers.length);
+ for(let [k,[,,l,h]] of Object.entries(spec))ok(d[k]>=l&&d[k]<=h||['L','C','P'].includes(k)&&d[k]===0&&!circuits[d.kind][1].includes(k));
+ ok(Array.isArray(d.parts)&&d.parts.length<=10&&d.parts.every(p=>typeof p.k==='string'&&Object.hasOwn(parts,p.k)&&Number.isFinite(p.z)&&p.z>0&&Number.isFinite(p.v)&&p.v>0&&p.v<1e25));
+ S=d;cal={};standard='';refs=[];tab=0;edit=pan=false;endLab();if(obj.sol){let raw=S.raw;applyCal(obj.through);S.raw=raw}render();zoom(0)
+}
+$('file').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;e.target.value='';
+ try{if(f.size>16000000)throw Error('File exceeds 16 MB.');let txt=await f.text();
+ if(/\.json$/i.test(f.name))restore(JSON.parse(txt));
+ else{if(refs.length>=3)throw Error('Remove an overlay before adding another.');let ref=parseTrace(f.name,txt);refs.push(ref);refresh(false)}
+ closeModal();toast('Loaded '+f.name)
+ }catch(err){if($('fileMsg'))$('fileMsg').textContent=err.message;else toast(err.message)}
+}
+
+
+// Guided experiments. Each entry specifies the setup, action and expected result.
+const labs=[
+['Calibrate a virtual VNA','matched',0,'Measure OPEN, SHORT and LOAD in order. Apply the correction, then select View raw.','The corrected matched load sits at the center. The raw reading includes leakage.'],
+['Open, short and match','o',0,'Change the circuit to Short circuit, then Matched termination.','Open is on the right, short on the left, and a match is at the center.'],
+['Pure resistance','r',0,'Slide R through 25 Ω, 50 Ω and 100 Ω.','The point stays on the real axis. The 25 Ω and 100 Ω loads both have a 2:1 VSWR.'],
+['Capacitive and inductive reactance','c',0,'Move the frequency marker, then switch to Inductor.','The capacitor traces the lower rim. The inductor traces the upper rim. Both reflect all incident power.'],
+['Sweep a series RC load','rc',0,'Increase the marker frequency. Watch the magnitude of the negative reactance.','Capacitive reactance approaches zero as frequency increases. The series resistor remains at 50 Ω.'],
+['Find series resonance','rlc',0,'Choose Find best match and look for a change in the sign of X.','With R = 50 Ω, the matched point is near 118.5 MHz, where the inductor and capacitor cancel.'],
+['Rotate a load with cable length','r100',1,'Increase length on the lossless 50 Ω line. Try λ / 2.','The point rotates clockwise while VSWR stays at 2:1. A half wavelength restores the original impedance.'],
+['Quarter-wave transformation','r100',1,'Try λ / 4 on a 50 Ω cable, then change line impedance to 70.71 Ω.','At the marker, the first line gives 25 Ω. The second gives about 50 Ω because Zin = Zc² / RL.'],
+['Cable attenuation','s',1,'Increase loss or cable length and compare the low and high frequency ends.','The return shrinks as the line dissipates energy. The load is still a short.'],
+['Match 100 Ω to 50 Ω','r100',2,'Choose Auto match, then Alternate. Compare the numbered paths.','Two reactive elements move the design frequency to the center. Other frequencies can remain mismatched.'],
+['Tune an antenna model','ant',2,'Find the smallest reflection, then choose Auto match.','Resonance cancels reactance. A matching network can also transform the remaining resistance.'],
+['Build an L-network','rx',2,'Try Auto match for 75 + j25 Ω. Round the parts to E12 values.','Rounding typically moves the point off center. Retune one part at a time.'],
+['Compare matching bandwidths','r100',2,'Hold the matched trace. Select Quarter-wave transformer and compare both S₁₁ curves.','Read the span below −10 dB around the marker. The matching methods have different bandwidths.'],
+['Locate a cable fault','fault',1,'Read the TDR peak below. Change distance to fault and compare.','The echo distance follows the termination. The calculation uses round-trip delay and the line velocity factor.'],
+['Capacitor self-resonance','realc',0,'Inspect R and X as frequency changes. Look for X = 0.','Near 252 MHz, ESL cancels the capacitive reactance. Above resonance the part looks inductive.'],
+['See calibration error','rl',0,'Compare the dashed raw trace with the corrected sweep. Use Setup to add noise.','Correction removes the systematic error. Receiver noise remains.'],
+['Measure a two-port filter','lp',0,'Increase C and inspect S₂₁ below. Try the high-pass circuit.','The low-pass corner moves lower as C increases. The high-pass circuit attenuates the low end.']
+];
+function guide(){
+ modal('Lab guide','<p>Choose a lab to load its setup. Lab 1 starts uncalibrated. Later labs include simulated calibration. Hold a trace first to compare it after loading.</p>'+labs.map(([name],i)=>({0:'<h3>1 · Fundamentals</h3>',6:'<h3>2 · Transmission lines</h3>',9:'<h3>3 · RF design & measurement</h3>'}[i]||'')+'<button class="labitem" onclick="loadLab('+i+')"><span class="blue mono">'+String(i+1).padStart(2,'0')+'</span>'+name+'</button>').join(''))
+}
+function endLab(){lab=-1;$('lesson').hidden=true}
+function loadLab(i){
+ closeModal();lab=i;let [name,k,page,action,expect]=labs[i];
+ if(S.z!==50)refs=[];S=defaults();invalidate();edit=pan=false;S.length=0;tab=page;preset(k);
+ $('waveType').selectedIndex=0;if(i===5)S.R=50;
+ if(i===8){S.length=8;S.loss=.15;S.cable='Custom line'}
+ if(i===13){$('waveType').selectedIndex=3;S.length=10;S.graph='TDR';S.stop=600;S.n=801}
+ if(i===14){S.graph='RX';S.stop=500;S.markers=[250]}
+ if(i===16)S.graph='S21';
+ if(i)applyCal(i===16);
+ if(i===12)autoMatch();
+ if(i===15)S.overlay=true;
+ $('lesson').hidden=false;
+ html('lesson','<div class="between"><h2>Lab '+(i+1)+' · '+name+'</h2><div class="row">'+(i<16?'<button class="compact" onclick="loadLab('+(i+1)+')">Next →</button>':'')+'<button title="Dismiss" class="plain" onclick="endLab()">'+icon('close')+'</button></div></div><p>'+action+'</p><details><summary>What to look for</summary><p>'+expect+'</p></details>');
+ render();zoom(0);window.scrollTo(0,0)
+}
+function theory(){
+ modal('Theory guide',[
+ ['Read the disk','Γ = (Z − Z₀)/(Z + Z₀). The center is a match. Above the horizontal axis X is positive (inductive), below it X is negative (capacitive). Hover for coordinates. Drag the trace to move the marker. Shift-drag to pan.'],
+ ['Admittance','Y = 1/Z. The Y grid is the impedance grid rotated 180°. Normalized y = YZ₀. In the combined view the dashed arcs are admittance.'],
+ ['Calibration','Raw m = D + TΓ/(1 − MΓ). D is directivity, M is source match and T is reflection tracking. SOL solves these complex terms at each frequency. Γ = (m − D)/(T + M(m − D)).'],
+ ['Power and loss','Reflected fraction = |Γ|². Accepted fraction = 1 − |Γ|² at the selected plane. Mismatch loss = −10 log₁₀(1 − |Γ|²). Cable loss counts as accepted power at the port. Values outside the passive disk can occur in raw measurements.'],
+ ['Cable rotation','β = 2πf/(c · VF). With Z₀ = Zc, Γin = ΓL exp[−2(α + jβ)ℓ]. One lap is half a wavelength. For lossless lines Zin = Zc (ZL + jZc tan βℓ)/(Zc + jZL tan βℓ).'],
+ ['Matching','Series reactance follows a constant resistance circle. Shunt susceptance follows a constant conductance circle. Series L adds +jωL and C adds −j/(ωC). Shunt C adds +jωC and L adds −j/(ωL) to admittance. A quarter-wave section uses Zt = √(Z₀RL) for a real load.'],
+ ['Two-port networks','Multiply ABCD matrices from input to load. Zin = (AZL + B)/(CZL + D). For equal references S₂₁ = 2/(A + B/Z₀ + CZ₀ + D). Insertion loss = −20 log₁₀|S₂₁|. Group delay uses the local phase slope −dφ/dω.'],
+ ['TDR and sampling','The bandpass inverse transform of S₁₁ displays echo magnitude. Distance = delay × c × VF / 2. Narrow frequency spacing increases the unambiguous range. Wider bandwidth improves resolution. A log sweep is recomputed linearly for this plot.']
+ ].map(([a,b])=>'<details><summary>'+a+'</summary><p>'+b+'</p></details>').join(''))
+}
+function resetLab(){
+ modal('Reset lab','<p>Restore the default RLC circuit and clear the calibration, markers and held traces?</p><div class="row"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="resetAll()">Reset lab</button></div>')
+}
+function resetAll(){closeModal();S=defaults();invalidate();refs=[];tab=0;edit=pan=false;endLab();$('waveType').selectedIndex=0;$('speed').value='1';animateStep(0);render();zoom(0)}
+function theme(toggle=true){
+ if(toggle)document.body.classList.toggle('light');
+ let light=document.body.classList.contains('light');html('theme',icon(light?'moon':'sun'));palette();
+ try{localStorage.setItem('smithLabTheme',light?'light':'dark')}catch{}
+ if(data.length)refresh(false)
+}
+function refresh(recalc=true){
+ if(edit&&(!cal.ready||S.raw||S.length||S.parts.length||S.kind!=='rx'||S.noise))edit=false;
+ if(recalc){sample();echo=null}
+ if(!data.length)return;
+ let a=measure(F());markers();readouts(a);schematic();calibration();legend();drawSmith();drawGraph();drawWaves();
+ try{localStorage.setItem('smithDisplay',JSON.stringify({normalized:S.normalized,scale:S.scale,ring:S.ring,gridGuide:S.gridGuide}))}catch{}
+}
+function render(){
+ sweep();controls();html('quantity',opts(quantities,S.graph));waveLabels();refresh()
+}
+try{
+ document.body.classList.toggle('light',localStorage.getItem('smithLabTheme')==='light');
+ let saved=JSON.parse(localStorage.getItem('smithDisplay'));for(let k of ['normalized','scale','ring','gridGuide'])if(typeof saved?.[k]==='boolean')S[k]=saved[k]
+}catch{}
+theme(false);render();
+new ResizeObserver(()=>{drawSmith();drawGraph();drawWaves()}).observe($('plot'));
+window.addEventListener('resize',()=>{drawGraph();drawWaves()});
+</script>
+</body>
+</html>
