@@ -72,6 +72,9 @@ Manual networks include series and shunt R, L and C, line sections, open and sho
 
 Each lab loads its own settings and provides a **What to look for** explanation. Labs 02–17 include SOL. Lab 17 also includes forward correction.
 
+External learning about VNA's by Rhode & Schwartz, "Vector Network Analyzer Fundamentals": 
+https://rohdeschwarz.talentlms.com/plus/catalog/courses/129
+
 ## Local files
 
 Use **Files** to import, save or export. Files are processed in the browser. No live USB connection to a VNA is needed.
