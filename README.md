@@ -86,6 +86,9 @@ Each lab loads its own settings and provides a **What to look for** explanation.
 External learning about VNA's by Rhode & Schwartz, "Vector Network Analyzer Fundamentals": 
 https://rohdeschwarz.talentlms.com/plus/catalog/courses/129
 
+External learning about Cable and Antenna Test Fundamentals:
+https://rohdeschwarz.talentlms.com/plus/my/training/162
+
 ## Local files
 
 Use **Files** to import, save or export. Files are processed in the browser. No live USB connection to a VNA is needed.
