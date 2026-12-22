@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RF, Smith Chart &amp; VNA Drill | ECE-102</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX CDN for crisp LaTeX math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    /* Subtle technical grid background */
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.07), transparent 40%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Smooth card fade-in transition */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    /* Keep KaTeX inline math crisp on dark background */
+    .katex {
+      font-size: 1.03em;
+    }
+    .katex-display {
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 font-sans antialiased flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Main Container -->
+  <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col">
+
+    <!-- Header -->
+    <header class="mb-6 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl shadow-black/20">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5 mb-1.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-400">
+              <!-- Minimal Smith Chart / RF SVG Icon -->
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <circle cx="15" cy="12" r="6"></circle>
+                <path d="M12 3a9 9 0 0 0 9 9"></path>
+                <path d="M12 21a9 9 0 0 1 9-9"></path>
+              </svg>
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              RF, Smith Chart &amp; VNA Drill
+            </h1>
+          </div>
+          <p class="text-sm text-slate-400">
+            ECE-102 &middot; Impedance Matching, S-Parameters &amp; Calibration
+          </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="shuffleBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-all active:scale-[0.98] cursor-pointer"
+            title="Shuffle all questions and reset progress"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+            Shuffle Questions
+          </button>
+
+          <button
+            id="restartBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all active:scale-[0.98] cursor-pointer"
+            title="Restart quiz in current order"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            Restart Quiz
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Bar -->
+      <div class="mt-5 pt-4 border-t border-slate-800/90 grid grid-cols-3 gap-3 text-center sm:text-left">
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Progress</div>
+          <div id="statProgress" class="text-base sm:text-lg font-bold font-mono text-white mt-0.5">1 / 20</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Score</div>
+          <div id="statScore" class="text-base sm:text-lg font-bold font-mono text-emerald-400 mt-0.5">0 / 0</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Accuracy</div>
+          <div id="statAccuracy" class="text-base sm:text-lg font-bold font-mono text-sky-400 mt-0.5">0%</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4 w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div
+          id="progressBar"
+          class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-300 ease-out"
+          style="width: 5%"
+        ></div>
+      </div>
+    </header>
+
+    <!-- Category Filter Pills -->
+    <div id="categoryFilterBar" class="mb-5 flex flex-wrap items-center gap-2">
+      <!-- Populated by JavaScript -->
+    </div>
+
+    <!-- Main Quiz View -->
+    <main id="quizView" class="flex-1 flex flex-col">
+      <div id="questionCard" class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl shadow-black/25 animate-fade-up">
+        <!-- Card Top Row: Category Badge & Question Counter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span
+            id="questionCategoryBadge"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
+          >
+            Category
+          </span>
+          <span id="reviewModeBadge" class="hidden inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Reviewing Missed
+          </span>
+          <span id="questionIndexLabel" class="text-xs font-mono text-slate-400">
+            Question 1 of 20
+          </span>
+        </div>
+
+        <!-- Question Text -->
+        <h2
+          id="questionText"
+          class="text-lg sm:text-2xl font-bold text-white leading-snug mb-6"
+        >
+          Loading question...
+        </h2>
+
+        <!-- Options Container -->
+        <div id="optionsContainer" class="space-y-3">
+          <!-- Buttons populated by JS -->
+        </div>
+
+        <!-- Explanation Box (Hidden until answered) -->
+        <div
+          id="explanationBox"
+          class="hidden mt-6 rounded-xl border p-4 sm:p-5 transition-all"
+        >
+          <div class="flex items-center gap-2 mb-2">
+            <span id="explanationIcon" class="flex-shrink-0"></span>
+            <h3 id="explanationTitle" class="text-sm font-bold uppercase tracking-wider">
+              Explanation
+            </h3>
+          </div>
+          <p id="explanationText" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Card Footer: Keyboard Hint & Next Button -->
+        <div class="mt-6 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1">
+              <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">A-D</kbd>
+              or
+              <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">1-4</kbd>
+              to answer
+            </span>
+            <span class="text-slate-700">&bull;</span>
+            <span class="inline-flex items-center gap-1">
+              <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">Enter</kbd>
+              /
+              <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">&rarr;</kbd>
+              for next
+            </span>
+          </div>
+
+          <button
+            id="nextBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-400 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-slate-700 disabled:cursor-not-allowed text-slate-950 transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <span id="nextBtnLabel">Next Question</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Summary View (Hidden until quiz finishes) -->
+    <section id="summaryView" class="hidden flex-1">
+      <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/25 animate-fade-up">
+        <div class="text-center max-w-xl mx-auto mb-8">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 mb-4">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">
+            Drill Complete!
+          </h2>
+          <p id="summaryMessage" class="text-slate-400 text-sm sm:text-base">
+            Here is your performance breakdown across RF fundamentals and VNA calibration.
+          </p>
+        </div>
+
+        <!-- Final Score Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Final Score</div>
+            <div id="summaryScore" class="text-3xl font-extrabold font-mono text-white">0 / 20</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Accuracy</div>
+            <div id="summaryAccuracy" class="text-3xl font-extrabold font-mono text-emerald-400">0%</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Missed Questions</div>
+            <div id="summaryMissed" class="text-3xl font-extrabold font-mono text-rose-400">0</div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="mb-8">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 mb-4">
+            Breakdown by Category
+          </h3>
+          <div id="categoryBreakdown" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Summary Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 border-t border-slate-800">
+          <button
+            id="reviewMissedBtn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Review All Missed
+          </button>
+
+          <button
+            id="shuffleRetakeBtn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+            Shuffle &amp; Retake
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-4 pb-2 text-center text-xs sm:text-sm text-slate-500">
+      ©2026 Chris Athanas. Link to GitHub
+      <a
+        href="https://github.com/realityexpander/ECE-102-Smith-Chart-Simulation-App"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sky-400 hover:text-sky-300 underline underline-offset-4 transition-colors"
+      >Source</a>
+    </footer>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // Question Bank (20 Questions across 5 Categories)
+    // =========================================================================
+    const QUESTION_BANK = [
+      {
+        id: 1,
+        category: "Impedance Matching",
+        question: "What happens when there is an impedance mismatch between source and load?",
+        options: [
+          "Power is absorbed non-sinusoidally",
+          "Power causes abnormal heating in the load",
+          "Power is reflected back to the source",
+          "Power can no longer be measured"
+        ],
+        correctIndex: 2,
+        explanation:
+          "When the load impedance ($Z_L$) does not match the source or transmission line characteristic impedance ($Z_0$), not all of the incident wave's energy can be absorbed by the load. To satisfy boundary conditions for voltage and current at the junction, a portion of the signal bounces back toward the source. The reflection coefficient is $\\Gamma = \\frac{Z_L - Z_0}{Z_L + Z_0}$. If $Z_L = Z_0$ (matched), $\\Gamma = 0$ and zero power is reflected; otherwise, the fraction of power reflected back is $|\\Gamma|^2$."
+      },
+      {
+        id: 2,
+        category: "Impedance Matching",
+        question: "For most real-world devices",
+        options: [
+          "Impedance varies with frequency",
+          "Impedance is constant over the load’s bandwidth",
+          "Impedance can be active or passive",
+          "Impedance varies with modulation type"
+        ],
+        correctIndex: 0,
+        explanation:
+          "Real-world devices contain parasitic inductance (from leads, PCB traces, and internal wiring) and parasitic capacitance (between adjacent conductors, junctions, or components), in addition to any intentional reactive elements. Because inductive reactance ($X_L = 2\\pi f L$) increases with frequency and capacitive reactance ($X_C = \\frac{1}{2\\pi f C}$) decreases with frequency, the total complex impedance $Z(f) = R + jX(f)$ shifts continuously across the spectrum."
+      },
+      {
+        id: 3,
+        category: "Impedance Matching",
+        question: "A complex impedance is matched by",
+        options: [
+          "The Nyquist ratio",
+          "Its complex conjugate",
+          "Filtering high frequency components",
+          "Its scalar conjugate"
+        ],
+        correctIndex: 1,
+        explanation:
+          "To achieve maximum power transfer between a source $Z_S = R_S + jX_S$ and a load $Z_L = R_L + jX_L$, the load impedance must equal the complex conjugate of the source impedance: $Z_L = Z_S^* = R_S - jX_S$. Resistive parts match ($R_L = R_S$) and reactive parts cancel ($X_L = -X_S$), driving total loop reactance to zero."
+      },
+      {
+        id: 4,
+        category: "Impedance Matching",
+        question: "What is an example of a (purely) resistive load?",
+        options: [
+          "A smart load",
+          "A dummy load",
+          "An inverted load",
+          "A lossless load"
+        ],
+        correctIndex: 1,
+        explanation:
+          "A dummy load (such as a $50\\,\\Omega$ RF termination resistor) is engineered to present a purely resistive impedance ($Z = R + j0$) across its rated frequency range. It converts incoming electrical energy directly into heat with minimal reactive components ($X \\approx 0$), allowing transmitters or amplifiers to be tested safely without radiating a signal or causing reflections."
+      },
+      {
+        id: 5,
+        category: "VSWR",
+        question: "VSWR stands for",
+        options: [
+          "Very static wave ratio",
+          "Voltage scattering wave ratio",
+          "Voltage standing wave ratio",
+          "Voltage spreading wave ratio"
+        ],
+        correctIndex: 2,
+        explanation:
+          "When an impedance mismatch causes power to reflect back toward the source, the forward and reflected waves interfere along the transmission line, creating a stationary pattern of voltage peaks ($V_{\\max}$) and troughs ($V_{\\min}$). VSWR is defined as $\\text{VSWR} = \\frac{V_{\\max}}{V_{\\min}} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|}$."
+      },
+      {
+        id: 6,
+        category: "VSWR",
+        question: "A perfect impedance match corresponds to a VSWR of",
+        options: [
+          "1",
+          "infinity",
+          "zero",
+          "depends on the amount of reactance"
+        ],
+        correctIndex: 0,
+        explanation:
+          "When $Z_L = Z_0$, the reflection coefficient is zero ($\\Gamma = 0$). Plugging into the formula gives $\\text{VSWR} = \\frac{1 + 0}{1 - 0} = 1$ (often written as 1:1). Voltage amplitude is completely uniform along the line ($V_{\\max} = V_{\\min}$)."
+      },
+      {
+        id: 7,
+        category: "VSWR",
+        question: "Infinite VSWR occurs when the load",
+        options: [
+          "is an open",
+          "is a short",
+          "is either an open or a short",
+          "is neither an open nor a short"
+        ],
+        correctIndex: 2,
+        explanation:
+          "In both extreme cases, 100% of the incident power is reflected ($|\\Gamma| = 1$). A short circuit ($Z_L = 0$) gives $\\Gamma = -1$ (180° phase flip), while an open circuit ($Z_L = \\infty$) gives $\\Gamma = +1$ (in-phase reflection). Plugging $|\\Gamma| = 1$ into $\\text{VSWR} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|} = \\frac{2}{0} = \\infty$."
+      },
+      {
+        id: 8,
+        category: "S-Parameters",
+        question: "S-parameters stand for",
+        options: [
+          "scattering parameters",
+          "scalar parameters",
+          "sideband parameters",
+          "source parameters"
+        ],
+        correctIndex: 0,
+        explanation:
+          "At RF and microwave frequencies, measuring traditional voltage and current directly becomes impractical due to parasitics. S-parameters describe how traveling electromagnetic power waves \"scatter\"—reflecting off or transmitting through—an electrical network's ports terminated in a known characteristic impedance (typically $50\\,\\Omega$)."
+      },
+      {
+        id: 9,
+        category: "S-Parameters",
+        question: "A two port network will have how many S-parameters?",
+        options: [
+          "one",
+          "two",
+          "four",
+          "cannot be determined without more information"
+        ],
+        correctIndex: 2,
+        explanation:
+          "An $N$-port network has an $N \\times N$ scattering matrix ($N^2$ parameters). For a two-port network ($N = 2$), there are $2^2 = 4$ parameters: $\\mathbf{S} = \\begin{bmatrix} S_{11} & S_{12} \\\\ S_{21} & S_{22} \\end{bmatrix}$, representing input reflection ($S_{11}$), reverse transmission ($S_{12}$), forward transmission ($S_{21}$), and output reflection ($S_{22}$)."
+      },
+      {
+        id: 10,
+        category: "S-Parameters",
+        question: "A common name for S21 is",
+        options: [
+          "VSWR",
+          "return loss",
+          "gain",
+          "reluctance"
+        ],
+        correctIndex: 2,
+        explanation:
+          "$S_{21} = \\frac{b_2}{a_1}$ measures forward transmission from port 1 to port 2. For an active device like an amplifier, $|S_{21}| > 1$ (positive in dB), so it is commonly called forward gain (or simply gain). For a passive device, it is called insertion loss."
+      },
+      {
+        id: 11,
+        category: "Smith Chart",
+        question: "When was the Smith Chart first described?",
+        options: [
+          "1784",
+          "1905",
+          "1939",
+          "1985"
+        ],
+        correctIndex: 2,
+        explanation:
+          "Phillip H. Smith first published his transmission line calculator—the Smith chart—in the January 1939 issue of <em>Electronics</em> magazine while working at Bell Telephone Laboratories, simplifying complex-number arithmetic for impedance-matching problems before digital computers existed."
+      },
+      {
+        id: 12,
+        category: "Smith Chart",
+        question: "The upper and lower halves of the Smith Chart represent",
+        options: [
+          "inductance and capacitance",
+          "positive and negative voltages",
+          "forward and reverse power",
+          "reluctance and diractance"
+        ],
+        correctIndex: 0,
+        explanation:
+          "On an impedance Smith chart, the horizontal axis represents purely resistive loads ($X = 0$). The upper half represents inductive reactance ($+jX_L$), and the lower half represents capacitive reactance ($-jX_C$). (On an admittance chart, capacitive and inductive susceptance swap halves.)"
+      },
+      {
+        id: 13,
+        category: "Smith Chart",
+        question: "How many straight lines are there on a Smith Chart?",
+        options: [
+          "zero",
+          "one",
+          "one per region",
+          "no limit"
+        ],
+        correctIndex: 1,
+        explanation:
+          "The only straight line on a standard Smith chart is the horizontal centerline (the real resistance axis), where reactance is zero ($X = 0$). Constant resistance values ($R > 0$) form complete circles tangent to the right edge ($Z = \\infty$), and constant reactance values form circular arcs."
+      },
+      {
+        id: 14,
+        category: "Smith Chart",
+        question: "All points on a resistance circle have the same",
+        options: [
+          "real part",
+          "imaginary part",
+          "phase angle",
+          "complex impedance"
+        ],
+        correctIndex: 0,
+        explanation:
+          "Every point along a constant resistance circle shares the exact same normalized resistance value ($r = \\frac{R}{Z_0}$), which is the real part of $z = r + jx$. As you move around the circle, the imaginary part ($jx$), phase angle, and total complex impedance all change."
+      },
+      {
+        id: 15,
+        category: "Smith Chart",
+        question: "Values on the Smith chart are",
+        options: [
+          "absolute values",
+          "non-linear values",
+          "unmatched values",
+          "normalized values"
+        ],
+        correctIndex: 3,
+        explanation:
+          "To make a single Smith chart universal for any system impedance ($50\\,\\Omega$, $75\\,\\Omega$, etc.), every actual impedance $Z = R + jX$ is divided by $Z_0$ before plotting: $z = \\frac{Z}{Z_0} = r + jx$. A perfectly matched load ($Z_L = Z_0$) always lands at the exact center: $z = 1 + j0$."
+      },
+      {
+        id: 16,
+        category: "VNA Calibration",
+        question: "Which of the following is NOT a type of VNA measurement error",
+        options: [
+          "drift error",
+          "random error",
+          "stochastic error",
+          "systematic error"
+        ],
+        correctIndex: 2,
+        explanation:
+          "Standard VNA measurement errors fall into three categories: systematic errors (repeatable setup imperfections removed by calibration), random errors (noise, connector repeatability, cable flex), and drift errors (slow post-calibration changes from temperature or aging). \"Stochastic error\" is not a standard VNA error classification."
+      },
+      {
+        id: 17,
+        category: "VNA Calibration",
+        question: "Proper VNA calibration can remove which type of error:",
+        options: [
+          "drift error",
+          "random error",
+          "stochastic error",
+          "systematic error"
+        ],
+        correctIndex: 3,
+        explanation:
+          "Because systematic errors are predictable, repeatable, and constant for a given test setup (directivity, source/load match, tracking, crosstalk), measuring known calibration standards (SOLT) lets the VNA mathematically solve for and subtract them. Random and drift errors cannot be permanently removed by calibration."
+      },
+      {
+        id: 18,
+        category: "VNA Calibration",
+        question: "Which set of VNA calibration standards is correct?",
+        options: [
+          "through, open, short, match",
+          "through, open, active, passive",
+          "through, forward, reverse, open",
+          "through, gain, loss, mismatch"
+        ],
+        correctIndex: 0,
+        explanation:
+          "This is the standard SOLT (Short-Open-Load-Thru) or TOSM (Thru-Open-Short-Match) calibration kit. Short ($Z_L = 0, \\Gamma = -1$), Open ($Z_L = \\infty, \\Gamma = +1$), Match/Load ($Z_L = Z_0, \\Gamma = 0$), and Thru (connects port 1 to port 2 with known loss/length) establish known boundary conditions to solve for systematic error terms."
+      },
+      {
+        id: 19,
+        category: "VNA Calibration",
+        question: "Why are autocal kits often superior to manual calibration",
+        options: [
+          "They can remove drift errors",
+          "They are less expensive than manual cal standards",
+          "They are faster than manual cal standards",
+          "They do not introduce additional reactance"
+        ],
+        correctIndex: 2,
+        explanation:
+          "An automatic calibration (AutoCal / ECal) unit connects directly between test ports and electronically switches internal solid-state standards via USB control. Besides being much faster than screwing/unscrewing mechanical standards, it reduces operator error and connector wear."
+      },
+      {
+        id: 20,
+        category: "VNA Calibration",
+        question: "Which of the following is NOT normally measured with a VNA?",
+        options: [
+          "antenna",
+          "filter",
+          "amplifier",
+          "grammeters"
+        ],
+        correctIndex: 3,
+        explanation:
+          "A VNA measures RF electrical performance (S-parameters) across frequency: antennas ($S_{11}$ matching, VSWR, return loss), filters ($S_{21}$ passband/stopband, $S_{11}$), and amplifiers ($S_{21}$ gain, $S_{12}$ isolation, $S_{11}/S_{22}$ match). \"Grammeters\" are not an RF component or VNA measurement."
+      },
+      // --- Impedance Matching (6 new) ---
+      {
+        id: 21,
+        category: "Impedance Matching",
+        question: "Why is 50 Ω commonly chosen as the characteristic impedance ($Z_0$) for standard RF coaxial cables instead of 75 Ω?",
+        options: [
+          "It provides the absolute minimum signal attenuation",
+          "It is a compromise between power handling and minimum attenuation",
+          "It eliminates all parasitic capacitance in the cable",
+          "It guarantees zero reflection regardless of the load"
+        ],
+        correctIndex: 1,
+        explanation:
+          "In air-dielectric coaxial cables, minimum attenuation occurs near $77\\,\\Omega$ (which is why $75\\,\\Omega$ is used for video and cable TV), while maximum power handling occurs near $30\\,\\Omega$. $50\\,\\Omega$ is the practical engineering compromise between high power handling and low loss."
+      },
+      {
+        id: 22,
+        category: "Impedance Matching",
+        question: "What is the formula for the voltage reflection coefficient ($\\Gamma$) at a load $Z_L$ connected to a transmission line of characteristic impedance $Z_0$?",
+        options: [
+          "$\\Gamma = \\frac{Z_L + Z_0}{Z_L - Z_0}$",
+          "$\\Gamma = \\frac{Z_L - Z_0}{Z_L + Z_0}$",
+          "$\\Gamma = \\frac{Z_L}{Z_0}$",
+          "$\\Gamma = \\sqrt{Z_0 Z_L}$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "The voltage reflection coefficient is defined as the ratio of the reflected voltage wave to the incident voltage wave at the load boundary: $\\Gamma = \\frac{V^-}{V^+} = \\frac{Z_L - Z_0}{Z_L + Z_0}$."
+      },
+      {
+        id: 23,
+        category: "Impedance Matching",
+        question: "To match a purely resistive load $Z_L$ to a transmission line of impedance $Z_0$ using a quarter-wave ($\\lambda/4$) transformer, what must the transformer's characteristic impedance $Z_q$ be?",
+        options: [
+          "$Z_q = \\frac{Z_0 + Z_L}{2}$",
+          "$Z_q = \\sqrt{Z_0 Z_L}$",
+          "$Z_q = \\frac{Z_0 Z_L}{Z_0 + Z_L}$",
+          "$Z_q = |Z_L - Z_0|$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "A quarter-wavelength transmission line transforms impedance according to $Z_{\\text{in}} = \\frac{Z_q^2}{Z_L}$. Setting $Z_{\\text{in}} = Z_0$ yields the geometric mean: $Z_q = \\sqrt{Z_0 Z_L}$."
+      },
+      {
+        id: 24,
+        category: "Impedance Matching",
+        question: "According to the maximum power transfer theorem, what condition must hold for a purely resistive source ($R_S$) and purely resistive load ($R_L$)?",
+        options: [
+          "$R_L = 0$",
+          "$R_L = R_S$",
+          "$R_L = 2R_S$",
+          "$R_L \\gg R_S$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "For a purely resistive network ($X_S = X_L = 0$), maximum power is delivered to the load when the load resistance equals the source resistance ($R_L = R_S$). At this point, 50% of the total power is dissipated in the load and 50% in the source."
+      },
+      {
+        id: 25,
+        category: "Impedance Matching",
+        question: "How is Return Loss ($RL$) in decibels (dB) defined in terms of the reflection coefficient magnitude $|\\Gamma|$?",
+        options: [
+          "$RL = -10 \\log_{10}(|\\Gamma|)$",
+          "$RL = -20 \\log_{10}(|\\Gamma|)$",
+          "$RL = 20 \\log_{10}(1 - |\\Gamma|)$",
+          "$RL = 10 \\log_{10}(1 + |\\Gamma|^2)$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Return loss expresses how much smaller the reflected power is relative to the incident power as a positive dB value: $RL = -10 \\log_{10}(|\\Gamma|^2) = -20 \\log_{10}(|\\Gamma|)$. A higher return loss indicates a better impedance match."
+      },
+      {
+        id: 26,
+        category: "Impedance Matching",
+        question: "What fraction of the incident power is reflected back toward the source in terms of the reflection coefficient $\\Gamma$?",
+        options: [
+          "$|\\Gamma|$",
+          "$|\\Gamma|^2$",
+          "$1 - |\\Gamma|$",
+          "$2|\\Gamma|$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Because power is proportional to the square of voltage ($P \\propto |V|^2$), the fraction of incident power reflected by a mismatch is $\\frac{P_{\\text{ref}}}{P_{\\text{inc}}} = |\\Gamma|^2$, while the fraction delivered to the load is $1 - |\\Gamma|^2$."
+      },
+      // --- VSWR (6 new) ---
+      {
+        id: 27,
+        category: "VSWR",
+        question: "Approximately what percentage of incident power is reflected when the VSWR is 2:1?",
+        options: [
+          "4.0%",
+          "11.1%",
+          "25.0%",
+          "50.0%"
+        ],
+        correctIndex: 1,
+        explanation:
+          "First find $|\\Gamma| = \\frac{\\text{VSWR} - 1}{\\text{VSWR} + 1} = \\frac{2 - 1}{2 + 1} = \\frac{1}{3}$. The reflected power fraction is $|\\Gamma|^2 = \\left(\\frac{1}{3}\\right)^2 = \\frac{1}{9} \\approx 11.1\\%$."
+      },
+      {
+        id: 28,
+        category: "VSWR",
+        question: "Which equation correctly relates VSWR to the reflection coefficient magnitude $|\\Gamma|$?",
+        options: [
+          "$\\text{VSWR} = \\frac{1 - |\\Gamma|}{1 + |\\Gamma|}$",
+          "$\\text{VSWR} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|}$",
+          "$\\text{VSWR} = 1 + |\\Gamma|^2$",
+          "$\\text{VSWR} = \\frac{2|\\Gamma|}{1 - |\\Gamma|}$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "At a voltage maximum the forward and reflected waves add in phase ($1 + |\\Gamma|$), and at a voltage minimum they subtract out of phase ($1 - |\\Gamma|$), giving $\\text{VSWR} = \\frac{V_{\\max}}{V_{\\min}} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|}$."
+      },
+      {
+        id: 29,
+        category: "VSWR",
+        question: "Along a transmission line with a standing wave, what is the physical distance between two adjacent voltage maxima (or two adjacent voltage minima)?",
+        options: [
+          "One-quarter wavelength ($\\lambda/4$)",
+          "One-half wavelength ($\\lambda/2$)",
+          "One full wavelength ($\\lambda$)",
+          "Two wavelengths ($2\\lambda$)"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Because the phase difference between the forward wave ($e^{-j\\beta z}$) and reflected wave ($e^{+j\\beta z}$) shifts by $2\\beta z$, a full $2\\pi$ ($360^\\circ$) cycle of constructive-to-constructive interference occurs every half-wavelength ($\\lambda/2$)."
+      },
+      {
+        id: 30,
+        category: "VSWR",
+        question: "What is the spatial phase difference between the voltage standing wave and the current standing wave on a lossless transmission line?",
+        options: [
+          "$0^\\circ$ (in phase)",
+          "$45^\\circ$ ($\\lambda/8$)",
+          "$90^\\circ$ ($\\lambda/4$)",
+          "$180^\\circ$ ($\\lambda/2$)"
+        ],
+        correctIndex: 2,
+        explanation:
+          "Voltage and current standing waves are shifted by one-quarter wavelength ($\\lambda/4$, or $90^\\circ$): every voltage maximum coincides with a current minimum, and every voltage minimum coincides with a current maximum."
+      },
+      {
+        id: 31,
+        category: "VSWR",
+        question: "A VSWR of 3:1 corresponds to what reflection coefficient magnitude $|\\Gamma|$?",
+        options: [
+          "0.25",
+          "0.33",
+          "0.50",
+          "0.75"
+        ],
+        correctIndex: 2,
+        explanation:
+          "Using $|\\Gamma| = \\frac{\\text{VSWR} - 1}{\\text{VSWR} + 1}$, a VSWR of 3:1 yields $|\\Gamma| = \\frac{3 - 1}{3 + 1} = \\frac{2}{4} = 0.50$. This means 25% of the incident power is reflected ($|0.5|^2 = 0.25$)."
+      },
+      {
+        id: 32,
+        category: "VSWR",
+        question: "Which formula gives the Mismatch Loss ($ML$) in decibels caused by reflected power at a mismatched junction?",
+        options: [
+          "$ML = -10 \\log_{10}(1 - |\\Gamma|^2)$",
+          "$ML = -20 \\log_{10}(|\\Gamma|)$",
+          "$ML = 10 \\log_{10}(|\\Gamma|^2)$",
+          "$ML = -10 \\log_{10}(1 + |\\Gamma|^2)$"
+        ],
+        correctIndex: 0,
+        explanation:
+          "Mismatch loss measures how much incident power fails to be delivered to the load due to reflection. Since the transmitted power fraction is $1 - |\\Gamma|^2$, the mismatch loss in dB is $ML = -10 \\log_{10}(1 - |\\Gamma|^2)$."
+      },
+      // --- S-Parameters (6 new) ---
+      {
+        id: 33,
+        category: "S-Parameters",
+        question: "In a two-port network, which S-parameter represents the input reflection coefficient?",
+        options: [
+          "$S_{11}$",
+          "$S_{12}$",
+          "$S_{21}$",
+          "$S_{22}$"
+        ],
+        correctIndex: 0,
+        explanation:
+          "$S_{11} = \\frac{b_1}{a_1}$ (with port 2 terminated in $Z_0$) is the ratio of the wave reflected out of port 1 to the wave entering port 1—that is, the input reflection coefficient $\\Gamma_{\\text{in}}$."
+      },
+      {
+        id: 34,
+        category: "S-Parameters",
+        question: "In a two-port network, which S-parameter represents reverse transmission (reverse isolation)?",
+        options: [
+          "$S_{11}$",
+          "$S_{12}$",
+          "$S_{21}$",
+          "$S_{22}$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "$S_{12} = \\frac{b_1}{a_2}$ measures how much of a signal injected into port 2 leaks backward out of port 1. For amplifiers, a very small $|S_{12}|$ (large negative dB value) indicates good reverse isolation."
+      },
+      {
+        id: 35,
+        category: "S-Parameters",
+        question: "In a two-port network, which S-parameter represents the output reflection coefficient?",
+        options: [
+          "$S_{11}$",
+          "$S_{12}$",
+          "$S_{21}$",
+          "$S_{22}$"
+        ],
+        correctIndex: 3,
+        explanation:
+          "$S_{22} = \\frac{b_2}{a_2}$ (with port 1 terminated in $Z_0$) measures how much power is reflected back from port 2 when driven from the output side—the output reflection coefficient $\\Gamma_{\\text{out}}$."
+      },
+      {
+        id: 36,
+        category: "S-Parameters",
+        question: "What is the S-parameter condition for a reciprocal two-port network?",
+        options: [
+          "$S_{11} = S_{22} = 0$",
+          "$S_{21} = S_{12}$",
+          "$|S_{11}|^2 + |S_{21}|^2 = 1$",
+          "$S_{21} = -S_{12}$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "A reciprocal network (such as passive cables, resistors, capacitors, and filters without ferrites) transmits equally well in both directions, meaning the scattering matrix is symmetric: $S_{21} = S_{12}$."
+      },
+      {
+        id: 37,
+        category: "S-Parameters",
+        question: "For a lossless passive two-port network, conservation of energy requires that:",
+        options: [
+          "$|S_{11}| + |S_{21}| = 1$",
+          "$|S_{11}|^2 + |S_{21}|^2 = 1$",
+          "$S_{11} = S_{21}$",
+          "$|S_{21}|^2 - |S_{11}|^2 = 1$"
+        ],
+        correctIndex: 1,
+        explanation:
+          "In a lossless passive network, all incident power must either be reflected from port 1 ($|S_{11}|^2$) or transmitted out of port 2 ($|S_{21}|^2$). Thus $|S_{11}|^2 + |S_{21}|^2 = 1$ (and similarly $|S_{22}|^2 + |S_{12}|^2 = 1$)."
+      },
+      {
+        id: 38,
+        category: "S-Parameters",
+        question: "Why are S-parameters preferred over Z- and Y-parameters at RF and microwave frequencies?",
+        options: [
+          "Z- and Y-parameters only work for DC signals",
+          "It is difficult to create true open/short circuits at high frequencies, and they can cause active devices to oscillate",
+          "S-parameters do not depend on frequency",
+          "S-parameters eliminate the need for coaxial cables"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Z- and Y-parameters require ideal open- and short-circuit terminations, which are nearly impossible to achieve at microwave frequencies due to parasitic inductance and capacitance. Furthermore, terminating active devices (like RF transistors) in an open or short can cause them to oscillate or fail. S-parameters use stable matched ($50\\,\\Omega$) terminations."
+      },
+      // --- Smith Chart (6 new) ---
+      {
+        id: 39,
+        category: "Smith Chart",
+        question: "Where is a perfectly matched load ($Z_L = Z_0$) located on the Smith chart?",
+        options: [
+          "At the far left end of the horizontal axis",
+          "At the exact center ($r = 1, x = 0$)",
+          "At the far right end of the horizontal axis",
+          "At the very top of the outer circle"
+        ],
+        correctIndex: 1,
+        explanation:
+          "When $Z_L = Z_0$, the normalized impedance is $z = 1 + j0$ and the reflection coefficient is $\\Gamma = 0$, which sits directly at the exact center of the Smith chart."
+      },
+      {
+        id: 40,
+        category: "Smith Chart",
+        question: "Where is a short circuit ($Z_L = 0$) located on the Smith chart?",
+        options: [
+          "At the far left end of the horizontal axis",
+          "At the exact center",
+          "At the far right end of the horizontal axis",
+          "At the very bottom of the outer circle"
+        ],
+        correctIndex: 0,
+        explanation:
+          "A short circuit has normalized impedance $z = 0 + j0$ and reflection coefficient $\\Gamma = -1 = 1\\angle 180^\\circ$, placing it at the far left end of the horizontal centerline."
+      },
+      {
+        id: 41,
+        category: "Smith Chart",
+        question: "Where is an open circuit ($Z_L = \\infty$) located on the Smith chart?",
+        options: [
+          "At the far left end of the horizontal axis",
+          "At the exact center",
+          "At the far right end of the horizontal axis",
+          "At the very top of the outer circle"
+        ],
+        correctIndex: 2,
+        explanation:
+          "An open circuit has normalized impedance $z = \\infty$ and reflection coefficient $\\Gamma = +1 = 1\\angle 0^\\circ$, placing it at the far right end of the horizontal centerline where all resistance circles and reactance arcs converge."
+      },
+      {
+        id: 42,
+        category: "Smith Chart",
+        question: "When moving along a lossless transmission line from the load toward the generator (source), which direction do you travel around a constant-VSWR circle on the Smith chart?",
+        options: [
+          "Clockwise",
+          "Counter-clockwise",
+          "Straight up along a resistance circle",
+          "Radially toward the center"
+        ],
+        correctIndex: 0,
+        explanation:
+          "Moving toward the generator subtracts phase from the reflection coefficient ($\\Gamma(l) = \\Gamma_L e^{-j2\\beta l}$), which corresponds to rotating <strong>clockwise</strong> around the center of the Smith chart (labeled \"Wavelengths Toward Generator\" on the outer scale)."
+      },
+      {
+        id: 43,
+        category: "Smith Chart",
+        question: "How many degrees of rotation around the Smith chart correspond to one half-wavelength ($\\lambda/2$) of lossless transmission line?",
+        options: [
+          "$90^\\circ$ (quarter circle)",
+          "$180^\\circ$ (half circle)",
+          "$360^\\circ$ (one full circle)",
+          "$720^\\circ$ (two full circles)"
+        ],
+        correctIndex: 2,
+        explanation:
+          "Because the reflection coefficient phase rotates by $2\\beta l = \\frac{4\\pi}{\\lambda} l$, moving $l = \\lambda/2$ produces a full $2\\pi$ ($360^\\circ$) rotation around the chart, returning the impedance to its exact starting value."
+      },
+      {
+        id: 44,
+        category: "Smith Chart",
+        question: "What does a constant-VSWR locus look like on a standard Smith chart?",
+        options: [
+          "A vertical straight line",
+          "A circle centered at the exact center of the chart",
+          "A circle tangent to the right edge",
+          "A parabolic arc curving toward the open-circuit point"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Because VSWR depends only on the magnitude $|\\Gamma|$ and not the phase angle, all impedances with the same VSWR lie at a constant radial distance $|\\Gamma|$ from the origin—forming a circle centered at the exact center of the Smith chart."
+      },
+      // --- VNA Calibration (6 new) ---
+      {
+        id: 45,
+        category: "VNA Calibration",
+        question: "What is the 'reference plane' in a VNA measurement?",
+        options: [
+          "The display grid behind the Smith chart",
+          "The exact physical location where calibration standards were connected and where phase/magnitude are referenced",
+          "The internal ground plane of the VNA chassis",
+          "The DC bias voltage level applied to an amplifier"
+        ],
+        correctIndex: 1,
+        explanation:
+          "VNA calibration mathematically removes the loss and phase delay of all cables and adapters up to the exact physical plane where the calibration standards were attached. That plane becomes the zero-phase, zero-loss measurement reference plane for the device under test (DUT)."
+      },
+      {
+        id: 46,
+        category: "VNA Calibration",
+        question: "During a SOLT VNA calibration, which systematic error term is primarily characterized and corrected by connecting a precision matched load ($50\\,\\Omega$)?",
+        options: [
+          "Transmission tracking",
+          "Directivity",
+          "Random noise floor",
+          "Thermal drift"
+        ],
+        correctIndex: 1,
+        explanation:
+          "With an ideal matched load connected, no signal should reflect from the load ($\\Gamma = 0$). Any signal that still appears at the VNA's reflected receiver comes from internal directional coupler leakage—known as <strong>directivity</strong> error."
+      },
+      {
+        id: 47,
+        category: "VNA Calibration",
+        question: "Which VNA calibration method is best suited for non-coaxial test fixtures such as microstrip PCBs, wafer probes, or waveguides?",
+        options: [
+          "SOLT (Short-Open-Load-Thru)",
+          "TRL (Thru-Reflect-Line)",
+          "DC Offset Calibration",
+          "Audio Loopback Calibration"
+        ],
+        correctIndex: 1,
+        explanation:
+          "TRL (Thru-Reflect-Line) calibration avoids the need for a precision broadband matched load standard, which is very difficult to fabricate inside a PCB fixture or waveguide. Instead, it uses a simple Thru, an identical high-reflection standard (open or short), and a length of transmission line."
+      },
+      {
+        id: 48,
+        category: "VNA Calibration",
+        question: "How can you reduce random noise error during a VNA measurement without recalibrating the instrument?",
+        options: [
+          "Increase the sweep speed as much as possible",
+          "Narrow the IF bandwidth or increase trace averaging",
+          "Replace the coaxial cable with a longer one",
+          "Widen the frequency span"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Random error is dominated by receiver thermal noise. Narrowing the Intermediate Frequency (IF) bandwidth or averaging multiple sweeps reduces the noise floor and smooths out random jitter, at the trade-off of slightly slower sweep times."
+      },
+      {
+        id: 49,
+        category: "VNA Calibration",
+        question: "What is the primary cause of drift error in a VNA after calibration has been completed?",
+        options: [
+          "Incorrect connector torque during the initial calibration",
+          "Ambient temperature changes and component aging over time",
+          "Measuring a passive filter instead of an amplifier",
+          "Choosing too narrow an IF bandwidth"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Drift error is the slow change in a VNA's electrical response after calibration—most commonly driven by ambient temperature shifts causing cables, connectors, and internal electronics to expand or shift slightly in phase and gain. Recalibration is required to remove drift."
+      },
+      {
+        id: 50,
+        category: "VNA Calibration",
+        question: "Which S-parameter measurement is primarily used on a VNA to find the resonant frequency and return loss of an antenna?",
+        options: [
+          "$S_{11}$",
+          "$S_{12}$",
+          "$S_{21}$",
+          "$S_{22}$"
+        ],
+        correctIndex: 0,
+        explanation:
+          "An antenna is typically a one-port device evaluated by connecting it to port 1 and measuring $S_{11}$. Dips in $|S_{11}|$ (high return loss / low VSWR) reveal the resonant frequencies where the antenna is well-matched and efficiently accepting power for radiation."
+      }
+    ];
+
+    // Category badge color mappings
+    const CATEGORY_STYLES = {
+      "Impedance Matching": {
+        badge: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        bar: "bg-sky-400"
+      },
+      "VSWR": {
+        badge: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
+        bar: "bg-indigo-400"
+      },
+      "S-Parameters": {
+        badge: "bg-violet-500/15 text-violet-300 border-violet-500/30",
+        bar: "bg-violet-400"
+      },
+      "Smith Chart": {
+        badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        bar: "bg-emerald-400"
+      },
+      "VNA Calibration": {
+        badge: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        bar: "bg-amber-400"
+      }
+    };
+
+    const CATEGORIES = ["All", "Impedance Matching", "VSWR", "S-Parameters", "Smith Chart", "VNA Calibration"];
+    const OPTION_LETTERS = ["A", "B", "C", "D"];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    let activeCategory = "All";
+    let isReviewMode = false;
+    let deck = [...QUESTION_BANK];
+    let currentIndex = 0;
+    let answeredCurrent = false;
+    let correctCount = 0;
+    let answeredCount = 0;
+    let missedQuestions = [];
+    // Track per-category stats: { [cat]: { correct: number, total: number } }
+    let categoryStats = {};
+
+    // =========================================================================
+    // DOM References
+    // =========================================================================
+    const elStatProgress = document.getElementById("statProgress");
+    const elStatScore = document.getElementById("statScore");
+    const elStatAccuracy = document.getElementById("statAccuracy");
+    const elProgressBar = document.getElementById("progressBar");
+    const elCategoryFilterBar = document.getElementById("categoryFilterBar");
+
+    const elQuizView = document.getElementById("quizView");
+    const elSummaryView = document.getElementById("summaryView");
+    const elQuestionCard = document.getElementById("questionCard");
+    const elQuestionCategoryBadge = document.getElementById("questionCategoryBadge");
+    const elReviewModeBadge = document.getElementById("reviewModeBadge");
+    const elQuestionIndexLabel = document.getElementById("questionIndexLabel");
+    const elQuestionText = document.getElementById("questionText");
+    const elOptionsContainer = document.getElementById("optionsContainer");
+
+    const elExplanationBox = document.getElementById("explanationBox");
+    const elExplanationIcon = document.getElementById("explanationIcon");
+    const elExplanationTitle = document.getElementById("explanationTitle");
+    const elExplanationText = document.getElementById("explanationText");
+
+    const elNextBtn = document.getElementById("nextBtn");
+    const elNextBtnLabel = document.getElementById("nextBtnLabel");
+
+    const elShuffleBtn = document.getElementById("shuffleBtn");
+    const elRestartBtn = document.getElementById("restartBtn");
+    const elReviewMissedBtn = document.getElementById("reviewMissedBtn");
+    const elShuffleRetakeBtn = document.getElementById("shuffleRetakeBtn");
+
+    const elSummaryMessage = document.getElementById("summaryMessage");
+    const elSummaryScore = document.getElementById("summaryScore");
+    const elSummaryAccuracy = document.getElementById("summaryAccuracy");
+    const elSummaryMissed = document.getElementById("summaryMissed");
+    const elCategoryBreakdown = document.getElementById("categoryBreakdown");
+
+    // =========================================================================
+    // Utilities
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderMath(container) {
+      if (typeof renderMathInElement === "function") {
+        try {
+          renderMathInElement(container, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (err) {
+          console.warn("KaTeX render warning:", err);
+        }
+      }
+    }
+
+    function resetStats() {
+      currentIndex = 0;
+      answeredCurrent = false;
+      correctCount = 0;
+      answeredCount = 0;
+      missedQuestions = [];
+      categoryStats = {};
+    }
+
+    function getFilteredQuestions() {
+      if (activeCategory === "All") {
+        return [...QUESTION_BANK];
+      }
+      return QUESTION_BANK.filter(q => q.category === activeCategory);
+    }
+
+    // =========================================================================
+    // Rendering Functions
+    // =========================================================================
+    function renderCategoryFilters() {
+      elCategoryFilterBar.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "All"
+          ? QUESTION_BANK.length
+          : QUESTION_BANK.filter(q => q.category === cat).length;
+
+        const isActive = cat === activeCategory && !isReviewMode;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = [
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer",
+          isActive
+            ? "bg-sky-500 text-slate-950 border-sky-400 shadow-sm shadow-sky-500/30"
+            : "bg-slate-900/70 text-slate-300 border-slate-800 hover:bg-slate-800 hover:border-slate-700"
+        ].join(" ");
+        btn.innerHTML = `<span>${cat}</span><span class="font-mono opacity-75">${count}</span>`;
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          isReviewMode = false;
+          deck = getFilteredQuestions();
+          resetStats();
+          showQuizView();
+          renderCategoryFilters();
+          renderQuestion();
+        });
+        elCategoryFilterBar.appendChild(btn);
+      });
+    }
+
+    function updateHeaderStats() {
+      const total = deck.length;
+      const shownIndex = Math.min(currentIndex + 1, total);
+      elStatProgress.textContent = `${shownIndex} / ${total}`;
+      elStatScore.textContent = `${correctCount} / ${answeredCount}`;
+      const acc = answeredCount === 0 ? 0 : Math.round((correctCount / answeredCount) * 100);
+      elStatAccuracy.textContent = `${acc}%`;
+
+      const pct = total === 0 ? 0 : Math.round((answeredCount / total) * 100);
+      elProgressBar.style.width = `${Math.max(pct, total > 0 ? Math.round((1 / total) * 100) : 0)}%`;
+    }
+
+    function showQuizView() {
+      elSummaryView.classList.add("hidden");
+      elQuizView.classList.remove("hidden");
+    }
+
+    function showSummaryView() {
+      elQuizView.classList.add("hidden");
+      elSummaryView.classList.remove("hidden");
+
+      const total = deck.length;
+      const acc = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+
+      elSummaryScore.textContent = `${correctCount} / ${total}`;
+      elSummaryAccuracy.textContent = `${acc}%`;
+      elSummaryMissed.textContent = `${missedQuestions.length}`;
+
+      if (acc >= 90) {
+        elSummaryMessage.textContent = "Outstanding mastery of RF fundamentals, Smith charts, and VNA calibration!";
+      } else if (acc >= 75) {
+        elSummaryMessage.textContent = "Strong work! Review the missed questions to lock in the remaining concepts.";
+      } else {
+        elSummaryMessage.textContent = "Good practice run. Use 'Review All Missed' or shuffle and retake to build fluency.";
+      }
+
+      // Render category breakdown
+      elCategoryBreakdown.innerHTML = "";
+      Object.keys(categoryStats).forEach(cat => {
+        const { correct, total: catTotal } = categoryStats[cat];
+        const catPct = catTotal === 0 ? 0 : Math.round((correct / catTotal) * 100);
+        const style = CATEGORY_STYLES[cat] || { badge: "bg-slate-800 text-slate-300 border-slate-700", bar: "bg-sky-400" };
+
+        const row = document.createElement("div");
+        row.className = "bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5";
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-sm font-semibold text-slate-200">${cat}</span>
+            <span class="text-xs font-mono font-semibold text-slate-300">${correct} / ${catTotal} (${catPct}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${style.bar} rounded-full transition-all duration-500" style="width: ${catPct}%"></div>
+          </div>
+        `;
+        elCategoryBreakdown.appendChild(row);
+      });
+
+      elReviewMissedBtn.disabled = missedQuestions.length === 0;
+    }
+
+    function renderQuestion() {
+      const q = deck[currentIndex];
+      if (!q) {
+        showSummaryView();
+        return;
+      }
+
+      answeredCurrent = false;
+
+      // Retrigger subtle card animation
+      elQuestionCard.classList.remove("animate-fade-up");
+      void elQuestionCard.offsetWidth;
+      elQuestionCard.classList.add("animate-fade-up");
+
+      // Category badge
+      const style = CATEGORY_STYLES[q.category] || { badge: "bg-slate-800 text-slate-300 border-slate-700" };
+      elQuestionCategoryBadge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${style.badge}`;
+      elQuestionCategoryBadge.textContent = q.category;
+
+      elReviewModeBadge.classList.toggle("hidden", !isReviewMode);
+      elQuestionIndexLabel.textContent = `Question ${currentIndex + 1} of ${deck.length}`;
+      elQuestionText.textContent = q.question;
+
+      // Hide explanation and disable Next button
+      elExplanationBox.classList.add("hidden");
+      elNextBtn.disabled = true;
+      elNextBtnLabel.textContent = currentIndex === deck.length - 1 ? "Finish & View Summary" : "Next Question";
+
+      // Build option buttons
+      elOptionsContainer.innerHTML = "";
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.index = idx;
+        btn.className = [
+          "option-btn w-full text-left flex items-center gap-3.5 p-4 rounded-xl border",
+          "bg-slate-950/60 border-slate-800 text-slate-100",
+          "hover:bg-slate-800/80 hover:border-sky-500/50 transition-all duration-150 cursor-pointer",
+          "focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+        ].join(" ");
+
+        btn.innerHTML = `
+          <span class="option-letter flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold font-mono bg-slate-800 text-slate-300 border border-slate-700 transition-colors">
+            ${OPTION_LETTERS[idx]}
+          </span>
+          <span class="text-sm sm:text-base font-medium leading-snug flex-1">${optText}</span>
+          <span class="option-status flex-shrink-0 w-5 h-5 flex items-center justify-center"></span>
+        `;
+
+        btn.addEventListener("click", () => handleAnswer(idx));
+        elOptionsContainer.appendChild(btn);
+      });
+
+      updateHeaderStats();
+    }
+
+    // =========================================================================
+    // Interaction Handlers
+    // =========================================================================
+    function handleAnswer(selectedIndex) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+
+      const q = deck[currentIndex];
+      const isCorrect = selectedIndex === q.correctIndex;
+
+      answeredCount++;
+      if (!categoryStats[q.category]) {
+        categoryStats[q.category] = { correct: 0, total: 0 };
+      }
+      categoryStats[q.category].total++;
+
+      if (isCorrect) {
+        correctCount++;
+        categoryStats[q.category].correct++;
+      } else {
+        missedQuestions.push(q);
+      }
+
+      // Lock all option buttons & highlight states
+      const buttons = elOptionsContainer.querySelectorAll(".option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove("hover:bg-slate-800/80", "hover:border-sky-500/50", "cursor-pointer");
+        btn.classList.add("cursor-default");
+
+        const letterSpan = btn.querySelector(".option-letter");
+        const statusSpan = btn.querySelector(".option-status");
+
+        if (idx === q.correctIndex) {
+          btn.classList.remove("bg-slate-950/60", "border-slate-800", "text-slate-100");
+          btn.classList.add("bg-emerald-500/15", "border-emerald-500/60", "text-emerald-100");
+          letterSpan.className = "option-letter flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold font-mono bg-emerald-500 text-slate-950 border border-emerald-400";
+          statusSpan.innerHTML = `
+            <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          `;
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.classList.remove("bg-slate-950/60", "border-slate-800", "text-slate-100");
+          btn.classList.add("bg-rose-500/15", "border-rose-500/60", "text-rose-100");
+          letterSpan.className = "option-letter flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold font-mono bg-rose-500 text-white border border-rose-400";
+          statusSpan.innerHTML = `
+            <svg class="w-5 h-5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          `;
+        } else {
+          btn.classList.add("opacity-50");
+        }
+      });
+
+      // Populate & reveal explanation box
+      elExplanationBox.classList.remove(
+        "hidden",
+        "bg-emerald-950/35",
+        "border-emerald-500/40",
+        "bg-rose-950/35",
+        "border-rose-500/40"
+      );
+
+      if (isCorrect) {
+        elExplanationBox.classList.add("bg-emerald-950/35", "border-emerald-500/40");
+        elExplanationTitle.className = "text-sm font-bold uppercase tracking-wider text-emerald-400";
+        elExplanationTitle.textContent = "Correct!";
+        elExplanationIcon.innerHTML = `
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        `;
+      } else {
+        elExplanationBox.classList.add("bg-rose-950/35", "border-rose-500/40");
+        elExplanationTitle.className = "text-sm font-bold uppercase tracking-wider text-rose-400";
+        elExplanationTitle.textContent = `Incorrect — Correct Answer: ${OPTION_LETTERS[q.correctIndex]}`;
+        elExplanationIcon.innerHTML = `
+          <svg class="w-5 h-5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+        `;
+      }
+
+      elExplanationText.innerHTML = q.explanation;
+      renderMath(elExplanationText);
+
+      // Enable Next button & update stats
+      elNextBtn.disabled = false;
+      updateHeaderStats();
+    }
+
+    function goToNextQuestion() {
+      if (!answeredCurrent) return;
+      if (currentIndex < deck.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showSummaryView();
+      }
+    }
+
+    // Button listeners
+    elNextBtn.addEventListener("click", goToNextQuestion);
+
+    elShuffleBtn.addEventListener("click", () => {
+      isReviewMode = false;
+      deck = shuffleArray(getFilteredQuestions());
+      resetStats();
+      showQuizView();
+      renderCategoryFilters();
+      renderQuestion();
+    });
+
+    elRestartBtn.addEventListener("click", () => {
+      isReviewMode = false;
+      deck = getFilteredQuestions();
+      resetStats();
+      showQuizView();
+      renderCategoryFilters();
+      renderQuestion();
+    });
+
+    elReviewMissedBtn.addEventListener("click", () => {
+      if (missedQuestions.length === 0) return;
+      isReviewMode = true;
+      deck = shuffleArray([...missedQuestions]);
+      resetStats();
+      showQuizView();
+      renderCategoryFilters();
+      renderQuestion();
+    });
+
+    elShuffleRetakeBtn.addEventListener("click", () => {
+      isReviewMode = false;
+      activeCategory = "All";
+      deck = shuffleArray([...QUESTION_BANK]);
+      resetStats();
+      showQuizView();
+      renderCategoryFilters();
+      renderQuestion();
+    });
+
+    // Keyboard shortcuts: 1-4 or A-D to answer; Enter / Space / Right Arrow for next
+    document.addEventListener("keydown", (e) => {
+      if (!elSummaryView.classList.contains("hidden")) return;
+
+      const key = e.key.toLowerCase();
+      if (!answeredCurrent) {
+        const keyMap = { "1": 0, "a": 0, "2": 1, "b": 1, "3": 2, "c": 2, "4": 3, "d": 3 };
+        if (key in keyMap) {
+          e.preventDefault();
+          handleAnswer(keyMap[key]);
+        }
+      } else {
+        if (key === "enter" || key === " " || key === "arrowright") {
+          e.preventDefault();
+          goToNextQuestion();
+        }
+      }
+    });
+
+    // Initialize on load
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCategoryFilters();
+      renderQuestion();
+    });
+  </script>
+</body>
+</html>
