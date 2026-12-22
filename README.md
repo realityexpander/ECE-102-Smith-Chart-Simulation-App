@@ -18,9 +18,13 @@ Link to public conversation for app: https://chatgpt.com/share/6b2aaf37-1658-83e
 
 Link to public conversation for student guide: https://chatgpt.com/s/cx_6b2aafa44094819194a8f5f0e31a7730
 
+Link to public conversation for quiz app: https://share.gemini.google/bOwHjNpLPOfP
+
 Dev link to conversation: https://chatgpt.com/g/g-p-6b282f710a6c8191b2852315d7042f23-ece-102-smith-chart-simulation/c/6b282f72-3dfc-83ea-8c0e-e99050222bd4
 
 Dev link to student guide pdf: https://chatgpt.com/local/6b28adc2-43f8-83e9-a5d2-39ac5de0717b
+
+Dev link to Quiz app: https://gemini.google.com/app/42591e16236a7bb5
 
 ## First experiment · calibrate and rotate a load
 
