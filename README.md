@@ -8,13 +8,15 @@ Link to live app: https://realityexpander.github.io/ECE-102-Smith-Chart-Simulati
 
 Link to Student How-to guide: https://realityexpander.github.io/ECE-102-Smith-Chart-Simulation-App/ECE-102-Student-Guide.pdf
 
-Link to public conversation: https://chatgpt.com/share/6b2aaf37-1658-83ea-a4d8-3eb426061df0
-
 ## Run locally
 
 Download **index.html** and open it in a modern browser. The HTML contains the simulator, equations, diagrams and all 17 guided experiments. No installation, internet connection, local server or calculator library is required. The README is optional. For GitHub Pages, copy the HTML to the publishing directory as **index.html**.
 
 The lab opens on a live, uncalibrated series RLC circuit. Use **Lab guide** to start with a simpler load. Numbers beside sliders are editable. Press Enter or move focus away to commit a typed value. The sun or moon switches themes. Display preferences are saved where browser storage is available. Save a JSON setup to preserve an experiment between sessions.
+
+Link to public conversation for app: https://chatgpt.com/share/6b2aaf37-1658-83ea-a4d8-3eb426061df0
+
+Link to public conversation for student guide: https://chatgpt.com/s/cx_6b2aafa44094819194a8f5f0e31a7730
 
 Dev link to conversation: https://chatgpt.com/g/g-p-6b282f710a6c8191b2852315d7042f23-ece-102-smith-chart-simulation/c/6b282f72-3dfc-83ea-8c0e-e99050222bd4
 
