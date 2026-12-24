@@ -79,10 +79,26 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 #left:has(#matchInfo) .tabs{position:sticky;top:0;background:var(--panel);z-index:1}.chartpanel{display:flex;flex-direction:column}
 #plot{flex:1;position:relative;min-height:444px;background:var(--well);overflow:hidden}
 canvas{display:block;width:100%;touch-action:none}
-#smith{position:absolute;inset:0;height:100%;cursor:crosshair}
+#smith{position:absolute;inset:0;height:100%;cursor:default}
+#panPad{position:absolute;right:10px;bottom:112px;display:grid;grid-template-columns:repeat(3,32px);gap:3px;pointer-events:none}
+#panPad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;background:var(--panel);padding:0;min-height:32px;font-size:20px;line-height:1;color:var(--ink)}
+#panPad button:first-child{grid-column:2}
+#panPad button:nth-child(2){grid-column:1}
+#panPad button:hover,#panPad button:active{color:var(--blue);border-color:var(--blue);background:var(--ctrl)}
 .zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:4px}
 .zoom button{min-width:28px;min-height:28px;padding:4px;background:var(--panel)}
-#tip{position:absolute;background:var(--panel);box-shadow:0 5px 30px #0004;border:1px solid var(--edge);border-radius:6px;padding:9px;pointer-events:none;white-space:pre;line-height:1.55;font-size:11px}
+#probeStrip{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 13px;background:var(--panel);container-type:inline-size}
+.probeRing{display:block;flex:none;width:11px;height:11px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #071422,inset 0 0 0 1px #071422}
+#probeCursor{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:31px;height:31px;display:grid;place-items:center}
+#probeCursor svg{position:absolute;inset:0;filter:drop-shadow(0 0 1px #071422)}
+#probeValues{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font:clamp(11px,2.45cqw,13px)/1.3 var(--mono);color:var(--ink)}
+#probeValues span{white-space:nowrap;letter-spacing:-.025em}
+#probeValues b{color:var(--blue)}
+#probeStrip.idle #probeValues{visibility:hidden}
+#probeHint{position:absolute;margin-left:21px;color:var(--sub);font-size:12px}
+#probeStrip:not(.idle) #probeHint{display:none}
+@container (max-width:480px){#probeValues{grid-template-columns:1fr;font-size:12px}}
+@container (min-width:860px){#probeValues{grid-template-columns:repeat(4,auto)}}
 .legend{padding:12px 15px;font-size:12px;color:var(--sub);flex-wrap:wrap;gap:13px;border-top:1px solid var(--line)}
 .legend label,.legend span,.check{display:flex;align-items:center;gap:6px}
 .swatch{width:21px;border-top:3px solid var(--blue);display:inline-block;border-radius:2px}
@@ -167,7 +183,16 @@ dialog .pad{padding:20px}dialog p{color:var(--sub);line-height:1.55}
 </section>
 <section class="panel chartpanel" id="chart">
 <div class="head"><h2 data-i="smith">Smith chart</h2><div class="row"><div class="seg" id="modes"></div><button class="iconbtn plain" title="Chart tools and overlays" data-i="tune" onclick="chartTools()"></button><button class="iconbtn plain" title="Expand or restore chart" data-i="expand" onclick="expand()"></button></div></div>
-<div id="plot"><canvas id="smith" aria-label="Reflection coefficient chart. Drag the trace marker to select frequency. Use chart tools to edit the load."></canvas><div class="zoom"><button title="Zoom in" onclick="zoom(1.3)" data-i="plus"></button><button title="Zoom out" onclick="zoom(1/1.3)" data-i="minus"></button><button title="Center chart" onclick="zoom(0)" data-i="center"></button></div><div id="tip" class="mono" hidden></div></div>
+<div id="plot"><canvas id="smith" aria-label="Reflection coefficient chart. Drag the trace marker to select frequency. Use chart tools to edit the load."></canvas><div id="panPad" role="group" aria-label="Pan zoomed chart" hidden>
+<button data-pan="ArrowUp" title="Pan up" aria-label="Pan up">↑</button>
+<button data-pan="ArrowLeft" title="Pan left" aria-label="Pan left">←</button>
+<button data-pan="ArrowDown" title="Pan down" aria-label="Pan down">↓</button>
+<button data-pan="ArrowRight" title="Pan right" aria-label="Pan right">→</button>
+</div><div class="zoom"><button title="Zoom in" onclick="zoom(1.3)" data-i="plus"></button><button title="Zoom out" onclick="zoom(1/1.3)" data-i="minus"></button><button title="Center chart" onclick="zoom(0)" data-i="center"></button></div><div id="probeCursor" hidden aria-hidden="true"><span class="probeRing"></span><svg viewBox="0 0 31 31"><path d="M15.5 0V8M15.5 23V31M0 15.5H8M23 15.5H31" stroke="white" stroke-width="1.5"/></svg></div></div>
+<div id="probeStrip" class="idle" role="group" aria-label="Smith chart cursor readings">
+<span class="probeRing" aria-hidden="true"></span><span id="probeHint">Hover over the chart to inspect a point</span>
+<div id="probeValues"><span><b>Z</b> <span id="probeZ">—</span></span><span><b>Y</b> <span id="probeY">—</span></span><span><b>Γ</b> <span id="probeG">—</span></span><span><b>VSWR</b> <span id="probeV">—</span> · <b>RL</b> <span id="probeL">—</span></span></div>
+</div>
 <div class="legend" id="legend"></div>
 </section>
 <div class="stack" id="right">
@@ -186,7 +211,7 @@ dialog .pad{padding:20px}dialog p{color:var(--sub);line-height:1.55}
 <section class="panel"><div class="head"><h2 data-i="wave">Waves along the line</h2><div class="row flow"><select id="waveType" aria-label="Wave type"><option>Voltage</option><option>Current</option><option>Standing envelopes</option><option>Fault pulse</option></select><select id="speed" aria-label="Animation speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select><button class="iconbtn" id="play" title="Play or pause"></button><button class="iconbtn" data-i="step" title="Advance 15 degrees" onclick="animateStep(15)"></button><button class="iconbtn" data-i="reset" title="Reset phase" onclick="animateStep(0)"></button></div></div><canvas id="wave"></canvas><div class="legend" id="waveLegend"></div></section>
 <section class="panel"><div class="head"><h2 data-i="math">Live equations</h2><button class="compact" onclick="theory()">Theory guide</button></div><div class="pad" id="equations"></div></section>
 </div>
-<footer class="between"><span>© 2026 Chris Athanas · ECE-102 · Virtual VNA</span><span class="mono">V5-05.00.22-12.22.2026</span><span>Link to <a href="https://github.com/realityexpander/ECE-102-Smith-Chart-Simulation-App" target="_blank" rel="noopener noreferrer">Source</a></span></footer>
+<footer class="between"><span>© 2026 Chris Athanas · ECE-102 · Virtual VNA</span><span class="mono">V7-11.17-12.24.2026</span><span>Link to <a href="https://github.com/realityexpander/ECE-102-Smith-Chart-Simulation-App" target="_blank" rel="noopener noreferrer">Source</a></span></footer>
 </main>
 <dialog id="modal"><div class="head"><h2 id="title"></h2><button class="iconbtn plain" data-i="close" onclick="$('modal').close()" title="Close"></button></div><div class="pad" id="body"></div></dialog>
 <input type="file" id="file" hidden accept=".json,.s1p,.s2p,.csv">
@@ -533,25 +558,32 @@ function canvas(id){
 }
 const refColors=['#ff914a','#16cebb','#e982ce'];
 function drawSmith(){
- const {ctx,w,h,path,circle,label}=canvas('smith'),r=Math.max(40,Math.min(w,h)/2-(S.scale?46:30))*view.k,x=w/2+view.x,y=h/2+view.y,xy=([u,v])=>[x+r*u,y-r*v],pt=(a,l=r)=>[x+l*Math.cos(a),y-l*Math.sin(a)],small=r<185;
+ const {ctx,w,h,path,circle,label}=canvas('smith'),r=Math.max(40,Math.min(w,h)/2-(S.scale?46:30))*view.k;
+ // Keep the viewport center on or inside the disk, even after resizing.
+ const distance=Math.hypot(view.x,view.y);
+ if(distance>r){view.x*=r/distance;view.y*=r/distance}
+ const x=w/2+view.x,y=h/2+view.y,xy=([u,v])=>[x+r*u,y-r*v],pt=(a,l=r)=>[x+l*Math.cos(a),y-l*Math.sin(a)],small=r<185;
  geo={x,y,r,xy};
+ updateProbe();
+ const gridOpacity=hover ? .75 : 1;
  ctx.save();circle(x,y,r,'major');ctx.clip();
  const vals=[.05,.1,.15,.2,.3,.4,.5,.6,.8,1,1.2,1.5,2,2.5,3,4,5,7,10,15,20],major=[.2,.5,1,2,5];
  for(let q of S.mode==='Z'?[1]:S.mode==='Y'?[-1]:[-1,1]){
   for(let n of vals){
    let bold=major.includes(n);
    if(!bold&&(small||S.mode==='Z+Y'))continue;
-   ctx.globalAlpha=bold?1:.56;
+   ctx.globalAlpha=gridOpacity*(bold?1:.56);
    let style=[bold?'major':'grid',bold?1:.75,q<0&&S.mode==='Z+Y'?[3,4]:[]];
    circle(x+q*r*n/(1+n),y,r/(1+n),...style);
    for(let s of [-1,1])circle(x+q*r,y+s*r/n,r/n,...style)
   }
  }
- ctx.globalAlpha=1;path([[x-r,y],[x+r,y]],'major');
+ ctx.globalAlpha=gridOpacity;path([[x-r,y],[x+r,y]],'major');ctx.globalAlpha=1;
  if(S.gridGuide&&hover){
    let q=S.mode==='Y'?-1:1,[a,b]=imp(scale(hover,q),1);
    if(a>=0)circle(x+q*r*a/(1+a),y,r/(1+a),'blue',1.5);
-   if(Math.abs(b)>1e-6)circle(x+q*r,y-q*r/b,r/Math.abs(b),'yellow',1.5)
+   if(Math.abs(b)>1e-6)circle(x+q*r,y-q*r/b,r/Math.abs(b),'yellow',1.5);
+   else path([[x-r,y],[x+r,y]],'yellow',1)
  }
  ctx.restore();circle(x,y,r,'faint',1.2);
  let q=S.mode==='Y'?-1:1;
@@ -588,7 +620,71 @@ function drawSmith(){
  label(S.normalized?'Normalized':q===1?'Ω':'mS',w-12,17,'sub',11,'right');
  if(S.scale)label('λ toward source',12,h-15,'faint',10,'left')
 }
-function zoom(n){if(!n)view={k:1,x:0,y:0};else{let k=clamp(view.k*n,1,8);view.x*=k/view.k;view.y*=k/view.k;view.k=k;if(k===1)view.x=view.y=0}drawSmith()}
+const panDirections={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]};
+const pad=$('panPad');
+let heldPan=null;
+function stopPan(){
+ if(!heldPan)return;
+ clearTimeout(heldPan.timer);
+ heldPan=null
+}
+function zoom(n){
+ stopPan();
+ const k=n?clamp(view.k*n,1,8):1;
+ if(k<=1+1e-10)view={k:1,x:0,y:0};
+ else{view.x*=k/view.k;view.y*=k/view.k;view.k=k}
+ pad.hidden=view.k===1;
+ drawSmith()
+}
+function shiftDiagram(key,pixels){
+ if(view.k<=1)return;
+ const [dx,dy]=panDirections[key];
+ view.x+=dx*pixels;view.y+=dy*pixels;
+ drawSmith()
+}
+function keyboardPanAllowed(){
+ return view.k>1&&!drag&&!$('modal').open&&$('plot').matches(':hover')&&
+  !document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')
+}
+function startPan(key,pointerId=null){
+ stopPan();
+ const hold=heldPan={key,pointerId};
+ shiftDiagram(key,28);
+ function repeat(){
+  if(heldPan!==hold)return;
+  if(view.k<=1||(pointerId===null&&!keyboardPanAllowed())){stopPan();return}
+  shiftDiagram(key,9);
+  hold.timer=setTimeout(repeat,24)
+ }
+ hold.timer=setTimeout(repeat,260)
+}
+pad.onpointerdown=e=>{
+ const button=e.target.closest('button[data-pan]');
+ if(!button||e.button!==0||!e.isPrimary)return;
+ button.setPointerCapture(e.pointerId);
+ startPan(button.dataset.pan,e.pointerId)
+};
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+ if(heldPan?.pointerId===e.pointerId)stopPan()
+};
+pad.onclick=e=>{
+ const button=e.target.closest('button[data-pan]');
+ if(button&&e.detail===0)shiftDiagram(button.dataset.pan,28)
+};
+function panKeyDown(e){
+ if(!Object.hasOwn(panDirections,e.key)||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!keyboardPanAllowed())return;
+ e.preventDefault();
+ if(!e.repeat)startPan(e.key)
+}
+function panKeyUp(e){
+ if(heldPan?.pointerId===null&&heldPan.key===e.key)stopPan()
+}
+document.addEventListener('keydown',panKeyDown);
+document.addEventListener('keyup',panKeyUp);
+$('plot').onpointerleave=()=>{if(heldPan?.pointerId===null)stopPan()};
+window.addEventListener('blur',stopPan);
+document.addEventListener('visibilitychange',stopPan);
+document.addEventListener('focusin',e=>{if(!pad.contains(e.target))stopPan()});
 function expand(){$('chart').classList.toggle('enlarge');zoom(0)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open&&$('chart').classList.contains('enlarge'))expand()});
 function chartTools(){
@@ -596,28 +692,47 @@ function chartTools(){
 }
 function interaction(i){edit=i===2;pan=i===1;if(edit){let z=dut(F()).bare;S.kind='rx';S.R=clamp(z[0],0,10000);S.X=clamp(z[1],-10000,10000);S.parts=[];S.network='none';S.length=S.noise=0;invalidate();applyCal();tab=0}closeModal();render()}
 function setMode(i){S.mode=['Z','Y','Z+Y'][i];refresh(false)}
-let drag=null;
+let drag=null,probePoint=null;
+function updateProbe(){
+ const canvas=$('smith'),cursor=$('probeCursor');
+ let u,v;
+ hover=null;
+ if(probePoint){
+  const box=canvas.getBoundingClientRect();
+  u=probePoint.x-box.left;v=probePoint.y-box.top;
+  const g=[(u-geo.x)/geo.r,(geo.y-v)/geo.r];
+  if(u>=0&&v>=0&&u<box.width&&v<box.height&&abs(g)<=1)hover=g
+ }
+ cursor.hidden=!hover;
+ canvas.style.cursor=hover?'none':'default';
+ $('probeStrip').classList.toggle('idle',!hover);
+ if(!hover)return;
+ cursor.style.left=u+'px';cursor.style.top=v+'px';
+ const z=imp(hover),a=abs(hover);
+ $('probeZ').textContent=complex(z)+' Ω';
+ $('probeY').textContent=complex(scale(inv(z),1000))+' mS';
+ $('probeG').textContent=fmt(a,3)+' ∠ '+phase(hover);
+ $('probeV').textContent=vswr(a);
+ $('probeL').textContent=fmt(-db(a))+' dB'
+}
 function pointer(e){
- let {x,y,r,xy}=geo,u=e.offsetX,v=e.offsetY,g=[(u-x)/r,(y-v)/r],tip=$('tip');
+ let {x,y,r}=geo,u=e.offsetX,v=e.offsetY,g=[(u-x)/r,(y-v)/r];
+ probePoint={x:e.clientX,y:e.clientY};
  if(drag){
-  tip.hidden=true;hover=null;
   if(pan||drag.shift){view.x=drag.x+u-drag.u;view.y=drag.y+v-drag.v;drawSmith();return}
   if(edit){let z=imp(abs(g)>1?scale(g,1/abs(g)):g);S.R=nice(clamp(z[0],0,10000));S.X=nice(clamp(z[1],-10000,10000));controls();refresh();return}
   let best=Infinity,hit;for(let p of data){let d=abs(sub(p.g,g));if(d<best-1e-11){best=d;hit=p}}
   if(hit)setF(hit.f);return
  }
- hover=abs(g)<=1?g:null;tip.hidden=!hover;
- if(hover){
-  let z=imp(g),a=abs(g);
-  tip.textContent='Z  '+complex(z)+' Ω\nY  '+complex(scale(inv(z),1000))+' mS\nΓ  '+fmt(a,3)+' ∠ '+phase(g)+'\nVSWR '+vswr(a)+' · RL '+fmt(-db(a))+' dB';
-  tip.style.left=Math.max(2,Math.min(u+14,$('smith').clientWidth-tip.offsetWidth-4))+'px';tip.style.top=Math.max(2,v-tip.offsetHeight-12)+'px'
- }
  drawSmith()
 }
-$('smith').onpointerdown=e=>{let u=e.offsetX,v=e.offsetY;drag={u,v,x:view.x,y:view.y,shift:e.shiftKey};$('smith').setPointerCapture(e.pointerId);pointer(e)};
+$('smith').onpointerdown=e=>{stopPan();let u=e.offsetX,v=e.offsetY;drag={u,v,x:view.x,y:view.y,shift:e.shiftKey};$('smith').setPointerCapture(e.pointerId);pointer(e)};
 $('smith').onpointermove=pointer;
 $('smith').onlostpointercapture=()=>drag=null;
-$('smith').onpointerleave=()=>{hover=null;$('tip').hidden=true;drawSmith()};
+$('smith').onpointerenter=pointer;
+$('smith').onpointerleave=$('smith').onpointercancel=()=>{probePoint=null;drawSmith()};
+$('smith').onpointerup=e=>{if(e.pointerType==='touch'){probePoint=null;drawSmith()}};
+window.addEventListener('scroll',()=>{if(probePoint)drawSmith()},{passive:true});
 function legend(){
  html('modes',seg(['Z','Y','Z+Y'],['Z','Y','Z+Y'].indexOf(S.mode),'setMode'));
  html('legend','<span><i class="swatch"></i>S₁₁ '+(standard?standard.toUpperCase():cal.ready&&!S.raw?'corrected':'raw')+'</span>'+check(cal.ready?S.raw?'Corrected':'Raw':'Ideal','overlay')+check('VSWR','ring')+'<div class="spacer"></div><button class="compact" onclick="'+(edit||pan?'interaction(0)':'saveRef()')+'">'+(edit||pan?'Exit tool':'Hold trace')+'</button>'+refs.map((v,i)=>'<button class="compact" onclick="refs.splice('+i+',1);refresh(false)"><i class="swatch" style="border-color:'+refColors[i]+'"></i>'+escapeText(v.name.slice(0,22))+' ×</button>').join(''))
